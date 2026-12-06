@@ -8,6 +8,16 @@
  *
  * order of `leftSidebarIconOptions` is the default order shown in the sidebar.
  */
+export const workspaceSidebarIcons = [
+  { id: 'localTerminal', text: 'Local terminal', zh: '本地终端' },
+  { id: 'markdownNotes', text: 'Markdown notes', zh: 'Markdown 笔记' }
+]
+
+export function leftSidebarIconLabel ({ text, zh }) {
+  if (!zh) return window.translate(text)
+  return window.store.config.language === 'zh_cn' ? zh : text
+}
+
 export const leftSidebarIconOptions = [
   { id: 'newBookmark', text: 'newBookmark' },
   { id: 'quickConnect', text: 'quickConnect' },
@@ -15,7 +25,8 @@ export const leftSidebarIconOptions = [
   { id: 'terminalThemes', text: 'terminalThemes' },
   { id: 'setting', text: 'setting' },
   { id: 'settingSync', text: 'settingSync' },
-  { id: 'widgets', text: 'widgets' }
+  { id: 'widgets', text: 'widgets' },
+  ...workspaceSidebarIcons
 ]
 
 // default ordered list of icon ids — mirrors the order above

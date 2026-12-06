@@ -306,7 +306,7 @@ export default Store => {
       })
     }
   }
-  Store.prototype.beforeExitApp = function (evt, name) {
+  Store.prototype.beforeExitApp = function (evt, name, dirty) {
     let mod = null
     mod = Modal.confirm({
       onCancel: () => {
@@ -314,12 +314,15 @@ export default Store => {
         mod.destroy()
       },
       onOk: () => {
+        if (dirty) window.pre.runSync('setLocalWorkspaceDirty', false)
         window.pre.runGlobalAsync(name)
       },
       title: e('quit'),
       okText: e('ok'),
       cancelText: e('cancel'),
-      content: ''
+      content: dirty
+        ? (window.store.config.language === 'zh_cn' ? '退出将丢弃未保存的本地文件和笔记。' : 'Quit and discard unsaved local files and notes?')
+        : ''
     })
   }
 

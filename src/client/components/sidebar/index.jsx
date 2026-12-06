@@ -43,7 +43,9 @@ export default function Sidebar (props) {
     zoom,
     leftSideBarIcons,
     widgetInstancesLength,
-    isMobile
+    isMobile,
+    activeWorkspace,
+    setActiveWorkspace
   } = props
 
   const { store } = window
@@ -55,10 +57,11 @@ export default function Sidebar (props) {
 
   const handleClickOutside = (event) => {
     const { store } = window
+    if (activeWorkspace) return
     // Nothing to dismiss when the panel is closed or pinned; also ignore
     // clicks while typing in an input so the panel is not yanked away
     // mid-interaction. Read the pin live rather than from the render scope:
-    // this listener is attached once, so a captured value would go stale.
+    // a pin change does not need to register a new listener.
     if (!store.openedSideBar || (store.pinned && !store.isMobile) || hasActiveInput()) {
       return
     }
@@ -69,27 +72,29 @@ export default function Sidebar (props) {
     // reloads, to stale listeners left behind by an older build.
     if (target.closest && (
       target.closest('.sidebar-panel') ||
-      target.closest('.bookmark-sidebar-toggle')
+      target.closest('.bookmark-sidebar-toggle') ||
+      target.closest('.workspace-sidebar-entry')
     )) {
       return
     }
     store.setOpenedSideBar('')
   }
 
-  // One always-on document listener for click-outside dismissal, attached
-  // once. Previously the listener was added/removed from inside the bookmark
-  // click handler, so it leaked when the panel was closed via the ✕ icon and
-  // then instantly re-closed the panel on the next bookmark-icon click.
+  // Keep click-outside dismissal independent of individual bookmark clicks.
   useEffect(() => {
     document.addEventListener('click', handleClickOutside)
     return () => {
       document.removeEventListener('click', handleClickOutside)
     }
-  }, [])
+  }, [activeWorkspace])
 
   const handleClickBookmark = () => {
     if (showModal) {
       store.showModal = 0
+    }
+    if (activeWorkspace) {
+      setActiveWorkspace('')
+      if (store.openedSideBar) return
     }
     store.openLeftSidePanel()
   }
@@ -137,7 +142,7 @@ export default function Sidebar (props) {
         className: 'sidebar-list'
       }
   const sidebarProps = {
-    className: `sidebar type-${openedSideBar}${leftSideBarWidth === 0 ? ' collapsed' : ''}`,
+    className: `sidebar type-${openedSideBar}${leftSideBarWidth === 0 ? ' collapsed' : ''}${activeWorkspace ? ' workspace-active' : ''}`,
     style: {
       width: leftSideBarWidth
     }
@@ -168,6 +173,8 @@ export default function Sidebar (props) {
           widgetsActive={widgetsActive}
           isSyncingSetting={isSyncingSetting}
           widgetInstancesLength={widgetInstancesLength}
+          activeWorkspace={activeWorkspace}
+          setActiveWorkspace={setActiveWorkspace}
         />
         <TransferList {...transferProps} />
         <SideIcon

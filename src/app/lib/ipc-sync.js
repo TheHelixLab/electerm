@@ -39,6 +39,10 @@ const isMaximized = () => {
 }
 
 module.exports = {
+  setLocalWorkspaceDirty: dirty => {
+    globalState.set('localWorkspaceDirty', dirty === true)
+    return true
+  },
   getStorageKey,
   nodePtyCheck: () => {
     try {

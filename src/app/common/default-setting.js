@@ -94,6 +94,8 @@ module.exports = exports.default = {
     'terminalThemes',
     'setting',
     'settingSync',
-    'widgets'
+    'widgets',
+    'localTerminal',
+    'markdownNotes'
   ]
 }

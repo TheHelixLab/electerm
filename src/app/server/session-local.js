@@ -84,7 +84,8 @@ class TerminalLocal extends TerminalBase {
       execLinuxArgs,
       termType,
       term,
-      startDirectoryLocal
+      startDirectoryLocal,
+      requireStartDirectoryLocal
     } = this.initOptions
     this.isLocal = true
     const { platform } = process
@@ -104,7 +105,11 @@ class TerminalLocal extends TerminalBase {
     // Only the local start directory makes sense for a local pty: the remote
     // `startDirectory` belongs to the far machine, so it is never consulted
     // here (#4737).
-    const cwd = resolveStartDirectory(startDirectoryLocal) ||
+    const startDir = resolveStartDirectory(startDirectoryLocal)
+    if (requireStartDirectoryLocal && !startDir) {
+      return Promise.reject(new Error('The terminal directory is unavailable'))
+    }
+    const cwd = startDir ||
       process.env[platform === 'win32' ? 'USERPROFILE' : 'HOME']
     const userArgs = Array.isArray(arg) ? arg : []
     // Windows PowerShell gets the shell integration in its own argument list

@@ -11,6 +11,8 @@ import {
   AppstoreOutlined,
   BookOutlined,
   CloudSyncOutlined,
+  CodeOutlined,
+  FileMarkdownOutlined,
   PictureOutlined,
   PieChartFilled,
   PlusCircleOutlined,
@@ -21,9 +23,10 @@ import { Badge, Popover } from 'antd'
 import SideIcon from './side-icon'
 import QuickConnect from '../tabs/quick-connect'
 import { settingMap } from '../../common/constants'
-import { normalizeLeftSideBarIcons } from '../../common/left-sidebar-icon-defs'
+import { leftSidebarIconLabel, normalizeLeftSideBarIcons, workspaceSidebarIcons } from '../../common/left-sidebar-icon-defs'
 
 const e = window.translate
+const workspaceIcons = { localTerminal: CodeOutlined, markdownNotes: FileMarkdownOutlined }
 
 export default function LeftSidebarIcons (props) {
   const {
@@ -40,7 +43,9 @@ export default function LeftSidebarIcons (props) {
     syncActive,
     widgetsActive,
     isSyncingSetting,
-    widgetInstancesLength
+    widgetInstancesLength,
+    activeWorkspace,
+    setActiveWorkspace
   } = props
 
   const ids = normalizeLeftSideBarIcons(iconIds)
@@ -155,5 +160,32 @@ export default function LeftSidebarIcons (props) {
     )
   }
 
+  if (!window.et.isWebApp) {
+    for (const option of workspaceSidebarIcons) {
+      const { id } = option
+      const Icon = workspaceIcons[id]
+      const title = leftSidebarIconLabel(option)
+      const active = activeWorkspace === id
+      const toggle = () => setActiveWorkspace(active ? '' : id)
+      registry[id] = (
+        <SideIcon key={id} title={title} active={active} className='workspace-sidebar-entry'>
+          <Icon
+            className='font20 iblock control-icon'
+            role='button'
+            tabIndex={0}
+            aria-label={title}
+            aria-pressed={active}
+            onClick={toggle}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                toggle()
+              }
+            }}
+          />
+        </SideIcon>
+      )
+    }
+  }
   return ids.map(id => registry[id] || null)
 }

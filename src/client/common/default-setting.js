@@ -102,6 +102,8 @@ export default {
     'terminalThemes',
     'setting',
     'settingSync',
-    'widgets'
+    'widgets',
+    'localTerminal',
+    'markdownNotes'
   ]
 }

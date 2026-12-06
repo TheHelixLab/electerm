@@ -1,0 +1,89 @@
+.local-workspace-view
+  position absolute
+  top var(--tabs-height)
+  right 0
+  bottom 0
+  z-index 201
+  padding 12px
+  color var(--text)
+  background var(--main)
+
+.local-workspace
+  display grid
+  grid-template-columns clamp(160px, 27%, 360px) minmax(0, 1fr)
+  grid-template-rows minmax(0, 1fr)
+  height 100%
+  min-height 0
+  gap 10px
+
+.local-workspace-tree
+  display flex
+  flex-direction column
+  min-height 0
+  border-right 1px solid var(--main-darker)
+  padding-right 8px
+
+.local-workspace-toolbar
+  display flex
+  flex-wrap wrap
+  gap 4px
+  padding-bottom 8px
+
+.local-workspace-files
+  overflow auto
+
+.local-tree-row
+  display flex
+  align-items center
+  gap 4px
+  width 100%
+  padding 4px
+  border 0
+  text-align left
+  color inherit
+  cursor pointer
+  background transparent
+  span:last-child
+    overflow hidden
+    text-overflow ellipsis
+    white-space nowrap
+  &:hover, &.local-tree-selected
+    background var(--main-darker)
+
+.local-tree-children
+  padding-left 12px
+
+.local-workspace-tabs
+  min-width 0
+  min-height 0
+  > .ant-tabs
+    height 100%
+    > .ant-tabs-body-holder
+      display flex
+      flex-direction column
+      flex 1
+      min-height 0
+      > .ant-tabs-body
+        display flex
+        flex-direction column
+        flex 1
+        min-height 0
+        > .ant-tabs-content-active
+          flex 1
+          min-height 0
+
+.local-file-editor
+  height 100%
+  overflow auto
+
+.local-terminal
+  display flex
+  flex-direction column
+  height 100%
+  overflow hidden
+
+.local-terminal .local-terminal-host
+  position relative
+  flex 1
+  min-height 0
+  overflow hidden

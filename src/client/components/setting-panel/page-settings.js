@@ -5,7 +5,7 @@ import {
   terminalSettingToggles, uiThemes
 } from '../../common/setting-options'
 import isColorDark from '../../common/is-color-dark'
-import { leftSidebarIconOptions } from '../../common/left-sidebar-icon-defs'
+import { leftSidebarIconLabel, leftSidebarIconOptions } from '../../common/left-sidebar-icon-defs'
 import { terminalDropOptions } from '../../common/terminal-drop-uploads'
 import { rightClickBehaviorList } from '../../common/right-click-behavior'
 
@@ -71,7 +71,9 @@ export function pageSettings () {
     },
     leftSideBarIcons: {
       ...strings,
-      options: leftSidebarIconOptions.map(o => ({ value: o.id, label: e(o.text) }))
+      options: leftSidebarIconOptions
+        .filter(o => !window.et.isWebApp || !o.zh)
+        .map(o => ({ value: o.id, label: leftSidebarIconLabel(o) }))
     },
     hotkey: {
       ...string,

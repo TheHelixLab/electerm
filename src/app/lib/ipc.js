@@ -322,6 +322,16 @@ function initIpc () {
     }
   })
   const asyncGlobals = {
+    localWorkspaceRoots: () => require('./local-workspace').roots(),
+    localWorkspaceList: directory => require('./local-workspace').list(directory),
+    localWorkspaceCreate: (...args) => require('./local-workspace').create(...args),
+    localWorkspaceRead: file => require('./local-workspace').read(file),
+    localWorkspaceSave: (...args) => require('./local-workspace').save(...args),
+    localWorkspaceCanonical: directory => require('./local-workspace').canonical(directory),
+    localWorkspaceOpen: async file => {
+      const error = await shell.openPath(file)
+      if (error) throw new Error(error)
+    },
     startDesktopUpdate: options => require('./desktop-update').startDesktopUpdate(options),
     cancelDesktopUpdate: () => require('./desktop-update').cancelDesktopUpdate(),
     confirmExit: () => {
@@ -357,6 +367,10 @@ function initIpc () {
       win && win.close()
     },
     restart: (closeAction = '') => {
+      if (globalState.get('localWorkspaceDirty')) {
+        globalState.get('win')?.webContents.send('confirm-exit', 'restart', true)
+        return
+      }
       globalState.set('closeAction', '')
       globalState.get('win').close()
       relaunch()

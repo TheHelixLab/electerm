@@ -1,5 +1,5 @@
 import { auto } from 'manate/react'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Layout from '../layout/layout'
 import FileInfoModal from '../sftp/file-info-modal'
 import FileCompareModal from '../sftp/file-compare-modal'
@@ -51,6 +51,7 @@ import { pick } from 'lodash-es'
 import deepCopy from 'json-deep-copy'
 import './wrapper.styl'
 import TerminalInfo from '../terminal-info/terminal-info-entry'
+import LocalWorkspace, { workspaceLabel } from '../side-panel-r/local-workspace'
 import ShortcutBarEntry from '../terminal/shortcut-bar-entry'
 import LazyBoundary from '../common/lazy-boundary'
 import { isRemoteMonitorBarVisible } from '../remote-monitor/visibility'
@@ -65,6 +66,8 @@ const InfoModal = lazy(() => import('../sidebar/info-modal.jsx'))
 const Opacity = lazy(() => import('../common/opacity'))
 
 export default auto(function Index (props) {
+  const [visitedWorkspace, setVisitedWorkspace] = useState({})
+  const [activeWorkspace, setActiveWorkspace] = useState('')
   useEffect(() => {
     const { store } = props
     window.addEventListener('resize', store.onResize)
@@ -248,6 +251,8 @@ export default auto(function Index (props) {
       'openWidgetsModal'
     ]),
     zoom: config.zoom,
+    activeWorkspace,
+    setActiveWorkspace,
     fileTransfers: copiedTransfer,
     transferHistory: copiedHistory,
     upgradeInfo,
@@ -274,8 +279,24 @@ export default auto(function Index (props) {
     openResolutionEdit
   }
 
+  useEffect(() => {
+    if (activeWorkspace) setVisitedWorkspace(visited => visited[activeWorkspace] ? visited : { ...visited, [activeWorkspace]: true })
+  }, [activeWorkspace])
+  const workspaceViews = ['localTerminal', 'markdownNotes']
+    .filter(tab => visitedWorkspace[tab] || activeWorkspace === tab)
+    .map(tab => (
+      <section
+        key={tab}
+        className='local-workspace-view'
+        hidden={activeWorkspace !== tab}
+        aria-label={tab === 'localTerminal' ? workspaceLabel('Local terminal', '本地终端') : workspaceLabel('Markdown notes', 'Markdown 笔记')}
+        style={{ left: store.leftSideBarWidth }}
+      >
+        <LocalWorkspace notes={tab === 'markdownNotes'} visible={activeWorkspace === tab} />
+      </section>
+    ))
   const rightPanelProps = {
-    rightPanelVisible: store.rightPanelVisible,
+    rightPanelVisible: !activeWorkspace && store.rightPanelVisible,
     rightPanelPinned: store.rightPanelPinned,
     rightPanelWidth: store.rightPanelWidth,
     title: rightPanelTitle,
@@ -354,9 +375,14 @@ export default auto(function Index (props) {
           id='outside-context'
         >
           <Sidebar {...sidebarProps} />
-          <Layout
-            store={store}
-          />
+          <div
+            onClickCapture={event => {
+              if (activeWorkspace && event.target.closest('.tabs')) setActiveWorkspace('')
+            }}
+          >
+            <Layout store={store} />
+          </div>
+          {workspaceViews}
         </div>
         <ConfirmModalStore
           transferToConfirm={transferToConfirm}

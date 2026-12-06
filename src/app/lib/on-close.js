@@ -15,11 +15,13 @@ exports.getExitStatus = async () => {
 
 exports.onClose = async function (e) {
   const config = globalState.get('config')
-  if (config.confirmBeforeExit && globalState.get('closeAction')) {
+  const dirty = globalState.get('localWorkspaceDirty')
+  if (dirty || (config.confirmBeforeExit && globalState.get('closeAction'))) {
     const win = globalState.get('win')
     win?.webContents.send(
       'confirm-exit',
-      globalState.get('closeAction')
+      globalState.get('closeAction') || 'closeApp',
+      !!dirty
     )
     globalState.set('closeAction', '')
     return e.preventDefault()
