@@ -14,7 +14,7 @@
     "pb": "node src/build/bin/prepare-electron-build.js",
     "prepare-test": "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i -E playwright@1.64.1 --no-save && npm i -E @playwright/test@1.64.1 --no-save",
     "postinstall": "node src/build/bin/post-install",
-    "lint": "./node_modules/.bin/standard --verbose",
+    "lint": "standard --verbose",
     "fix": "./node_modules/.bin/standard --fix",
     "test": "npm run test1 && npm run test2",
     "test-unit-ci": "node --test src/test/unit-ci/*.spec.js",
