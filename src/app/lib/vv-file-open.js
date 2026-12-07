@@ -15,6 +15,7 @@
 const { app } = require('electron')
 const log = require('../common/log')
 const globalState = require('./glob-state')
+const { showWindow } = require('./window-tray')
 const { isVvFile } = require('../common/vv-file')
 
 /**
@@ -41,10 +42,7 @@ function openVvFileFromOs (filePath) {
     !win.isDestroyed() &&
     !win.webContents.isLoading()
   if (canReceive) {
-    if (win.isMinimized()) {
-      win.restore()
-    }
-    win.focus()
+    showWindow(win)
     win.webContents.send('add-tab-from-command-line', { vvFile: filePath })
   } else {
     globalState.set('pendingVvFile', filePath)

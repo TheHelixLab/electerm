@@ -8,6 +8,7 @@ const fs = require('fs')
 const path = require('path')
 const { app } = require('electron')
 const globalState = require('./glob-state')
+const { showWindow } = require('./window-tray')
 
 // Get socket path based on platform
 function getSocketPath () {
@@ -111,10 +112,7 @@ async function handleSingleInstance (progs) {
     if (data?.options?.mcp) return
     const win = globalState.get('win')
     if (win) {
-      if (win.isMinimized()) {
-        win.restore()
-      }
-      win.focus()
+      showWindow(win)
       win.webContents.send('add-tab-from-command-line', data)
     }
   })

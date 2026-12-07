@@ -52,6 +52,7 @@ export function pageSettings () {
   const font = { ...string, description: 'Comma-separated font families', suggestions: () => et.fonts || [] }
   return {
     ...Object.fromEntries(toggles.map(k => [k, bool])),
+    closeToTray: bool,
     ...Object.fromEntries(textFields.map(k => [k, string])),
     proxy: string,
     onStartSessions: { type: 'bookmarks or workspace' },

@@ -5,6 +5,7 @@
 const { dbAction } = require('./db')
 const log = require('../common/log')
 const globalState = require('./glob-state')
+const { showWindow } = require('./window-tray')
 
 exports.getExitStatus = async () => {
   const res = await dbAction('data', 'findOne', {
@@ -18,6 +19,8 @@ exports.onClose = async function (e) {
   const dirty = globalState.get('localWorkspaceDirty')
   if (dirty || (config.confirmBeforeExit && globalState.get('closeAction'))) {
     const win = globalState.get('win')
+    globalState.set('quitting', false)
+    showWindow(win)
     win?.webContents.send(
       'confirm-exit',
       globalState.get('closeAction') || 'closeApp',

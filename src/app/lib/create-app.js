@@ -2,6 +2,7 @@ const {
   app
 } = require('electron')
 const { createWindow } = require('./create-window')
+const { showWindow } = require('./window-tray')
 const { waitForWindowPlacement } = require('./window-control')
 const {
   isWin,
@@ -28,6 +29,7 @@ registerWidgetScheme()
 
 exports.createApp = async function () {
   app.setName(packInfo.name)
+  app.on('before-quit', () => globalState.set('quitting', true))
   if (isWin) app.on('will-quit', waitForWindowPlacement)
   // Set desktop name so Linux taskbars (e.g. UOS/Deepin dde-dock) can match
   // the window to the .desktop file embedded in the AppImage.
@@ -88,13 +90,7 @@ exports.createApp = async function () {
       openVvFileFromOs(vvFile)
       return
     }
-    const win = globalState.get('win')
-    if (win) {
-      if (win.isMinimized()) {
-        win.restore()
-      }
-      win.focus()
-    }
+    showWindow(globalState.get('win'))
   })
   configureMcpLaunch(allowMultiInstance)
   app.whenReady().then(async () => {
@@ -107,6 +103,8 @@ exports.createApp = async function () {
     // dock icon is clicked and there are no other windows open.
     if (globalState.get('win') === null) {
       app.once('ready', () => createWindow(conf))
+    } else {
+      showWindow(globalState.get('win'))
     }
   })
   return app

@@ -9,6 +9,7 @@ const {
   isMac
 } = require('../common/runtime-constants')
 const globalState = require('./glob-state')
+const { showWindow } = require('./window-tray')
 const { parseQuickConnect } = require('../common/parse-quick-connect')
 
 /**
@@ -116,10 +117,7 @@ function handleDeepLink (url) {
 
   if (win) {
     // If window exists, send message to open new tab
-    if (win.isMinimized()) {
-      win.restore()
-    }
-    win.focus()
+    showWindow(win)
     win.webContents.send('open-tab', parsed)
   } else {
     // Store the URL to open when window is ready

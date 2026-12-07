@@ -91,7 +91,28 @@ export default function commonGroups ({ config, store, save }) {
           )
         },
         { key: 'initDefaultTabOnStart', hidden: config.restoreSessionOnStart },
-        'checkUpdateOnStart', 'allowMultiInstance', 'confirmBeforeExit'
+        'checkUpdateOnStart', 'allowMultiInstance', 'confirmBeforeExit',
+        desktop && {
+          key: 'closeToTray',
+          label: config.language === 'zh_cn' ? '关闭窗口时' : 'When closing the window',
+          aliases: ['tray', 'quit', '托盘', '退出', '后台'],
+          render: props => (
+            <Select
+              {...props} popupMatchSelectWidth={false}
+              value={props.value ? 'tray' : 'quit'}
+              onChange={value => props.onChange(value === 'tray')}
+              options={config.language === 'zh_cn'
+                ? [
+                    { value: 'quit', label: '退出应用' },
+                    { value: 'tray', label: '隐藏到系统托盘并在后台运行' }
+                  ]
+                : [
+                    { value: 'quit', label: 'Quit the app' },
+                    { value: 'tray', label: 'Hide to system tray and keep running' }
+                  ]}
+            />
+          )
+        }
       ]
     },
     {

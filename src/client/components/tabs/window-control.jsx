@@ -29,7 +29,11 @@ export default auto(function WindowControl (props) {
     window.store.isMaximized = false
   }
   const closeApp = () => {
-    window.store.exit()
+    if (window.store.config.closeToTray) {
+      window.pre.runGlobalAsync('closeWindow')
+    } else {
+      window.store.exit()
+    }
   }
   return (
     <div className='window-controls'>

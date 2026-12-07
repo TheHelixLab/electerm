@@ -13,6 +13,7 @@ const {
   webContents
 } = require('electron')
 const globalState = require('./glob-state')
+const { closeWindowForExit } = require('./window-tray')
 const { isSameOrigin } = require('./nav-guard')
 const log = require('../common/log')
 const ipcSyncFuncs = require('./ipc-sync')
@@ -358,14 +359,15 @@ function initIpc () {
     dbAction,
     loadInitData,
     getScreenSize,
+    closeWindow: () => globalState.get('win')?.close(),
     closeApp: (closeAction = '') => {
       globalState.set('closeAction', closeAction)
       const win = globalState.get('win')
-      win && win.close()
+      if (win) closeWindowForExit(win)
     },
     exit: () => {
       const win = globalState.get('win')
-      win && win.close()
+      if (win) closeWindowForExit(win)
     },
     restart: (closeAction = '') => {
       if (globalState.get('localWorkspaceDirty')) {
@@ -373,7 +375,7 @@ function initIpc () {
         return
       }
       globalState.set('closeAction', '')
-      globalState.get('win').close()
+      closeWindowForExit(globalState.get('win'))
       relaunch()
     },
     setCloseAction: (closeAction = '') => {

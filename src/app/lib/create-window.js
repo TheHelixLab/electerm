@@ -19,6 +19,7 @@ const {
   createDisplayRefitter
 } = require('./window-restore')
 const { onClose } = require('./on-close')
+const { hideOnClose } = require('./window-tray')
 const { initIpc, initAppServer } = require('./ipc')
 const { disableShortCuts } = require('./key-bind')
 const _ = require('./lodash.js')
@@ -205,5 +206,7 @@ exports.createWindow = async function (userConfig) {
     }
     disableShortCuts(win)
   })
-  win.on('close', onClose)
+  win.on('close', event => {
+    if (!hideOnClose(win, event)) onClose(event)
+  })
 }
