@@ -39,31 +39,47 @@ function FileTreeItem ({ entry, root, notes, version, actions, selected }) {
     return () => { current = false }
   }, [entry.path, entry.directory, expanded, notes, version])
 
+  // keyboard parity: a folder row can open its context menu from the keyboard,
+  // a file row gets the same via the shared opener below
+  const openMenuByKeyboard = event => {
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault()
+      const { left, bottom } = event.currentTarget.getBoundingClientRect()
+      event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: left, clientY: bottom }))
+    }
+  }
+
+  if (!entry.directory) {
+    // files carry their own (rename-only) context menu; creating entries
+    // stays a folder action because create() works on the parent directory
+    const fileMenu = [{ key: 'rename', label: t('Rename', '重命名') }]
+    return (
+      <Dropdown menu={{ items: fileMenu, onClick: ({ key }) => actions.context(key, entry) }} trigger={['contextMenu']}>
+        <button
+          type='button'
+          className='local-tree-row'
+          title={entry.path}
+          onDoubleClick={() => actions.open(entry.path)}
+          onKeyDown={event => {
+            if (event.key === 'Enter') actions.open(entry.path)
+            openMenuByKeyboard(event)
+          }}
+        >
+          <FileOutlined aria-hidden /> <span>{entry.name}</span>
+        </button>
+      </Dropdown>
+    )
+  }
   const menu = [
     !notes && { key: 'terminal', label: t('Open terminal here', '在此打开终端') },
     { key: 'folder', label: t('New folder', '新建文件夹') },
     { key: 'file', label: notes ? t('New Markdown file', '新建 Markdown 文件') : t('New file', '新建文件') },
+    { key: 'rename', label: t('Rename', '重命名') },
     notes && root && { key: 'remove', label: t('Remove from workspace', '从工作区移除') }
   ].filter(Boolean)
-
-  if (!entry.directory) {
-    return (
-      <button
-        type='button'
-        className='local-tree-row'
-        title={entry.path}
-        onDoubleClick={() => actions.open(entry.path)}
-        onKeyDown={event => {
-          if (event.key === 'Enter') actions.open(entry.path)
-        }}
-      >
-        <FileOutlined aria-hidden /> <span>{entry.name}</span>
-      </button>
-    )
-  }
   return (
     <div>
-      <Dropdown menu={{ items: menu, onClick: ({ key }) => actions.directory(key, entry.path) }} trigger={['contextMenu']}>
+      <Dropdown menu={{ items: menu, onClick: ({ key }) => actions.context(key, entry) }} trigger={['contextMenu']}>
         <button
           type='button'
           className={'local-tree-row' + (selected === entry.path ? ' local-tree-selected' : '')}
@@ -71,11 +87,7 @@ function FileTreeItem ({ entry, root, notes, version, actions, selected }) {
           aria-expanded={expanded}
           onClick={() => setExpanded(value => !value)}
           onKeyDown={event => {
-            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-              event.preventDefault()
-              const { left, bottom } = event.currentTarget.getBoundingClientRect()
-              event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: left, clientY: bottom }))
-            }
+            openMenuByKeyboard(event)
           }}
         >
           {expanded ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />} <FolderOutlined aria-hidden /> <span>{entry.name}</span>
@@ -105,6 +117,29 @@ export default function LocalWorkspace ({ notes, visible }) {
   const [tabs, setTabs] = useState([])
   const [active, setActive] = useState('')
   const [creation, setCreation] = useState(null)
+  // context-menu rename: { path, name (edited), initial (original name) }
+  const [renaming, setRenaming] = useState(null)
+  const renameInputRef = useRef(null)
+  // the initial name without re-render churn: the focus effect reads it by ref
+  const renamingRef = useRef({ initial: '' })
+
+  // when the rename modal opens, focus the input and preselect the base name
+  // (extension excluded, like editors do), so typing replaces just the name;
+  // keyed on the path so typing in the field never re-runs this
+  const renamingPath = renaming?.path
+  useEffect(() => {
+    if (!renamingPath) return
+    const input = renameInputRef.current
+    if (!input) return
+    input.focus()
+    const element = input.nativeElement || input.resizableTextArea?.textArea || input
+    if (typeof element.setSelectionRange === 'function') {
+      const initial = renamingRef.current.initial
+      const dot = initial.lastIndexOf('.')
+      const base = dot > 0 ? initial.slice(0, dot) : initial
+      element.setSelectionRange(0, base.length)
+    }
+  }, [renamingPath])
   const [busy, setBusy] = useState(false)
   const [listing, setListing] = useState(!notes)
   const [error, setError] = useState('')
@@ -190,15 +225,50 @@ export default function LocalWorkspace ({ notes, visible }) {
     }
   }
 
-  function directoryAction (key, path) {
+  function contextAction (key, entry) {
     if (key === 'terminal') {
       const id = nanoid()
-      setTabs(items => [...items, { kind: 'terminal', id, path }])
+      setTabs(items => [...items, { kind: 'terminal', id, path: entry.path }])
       setActive(id)
     } else if (key === 'remove') {
-      setRoots(items => items.filter(root => root !== path))
+      setRoots(items => items.filter(root => root !== entry.path))
+    } else if (key === 'rename') {
+      // prefill with the entry's own name (extension included) and preselect
+      // the base name, so typing replaces the whole name in one go
+      renamingRef.current = { initial: entry.name }
+      setRenaming({ path: entry.path, name: entry.name })
     } else {
-      setCreation({ path, folder: key === 'folder', name: '' })
+      setCreation({ path: entry.path, folder: key === 'folder', name: '' })
+    }
+  }
+
+  async function submitRename () {
+    if (!renaming || busy) return
+    const { path, name } = renaming
+    const filename = name.trim()
+    if (!filename || filename === basename(path)) {
+      // nothing to do (unchanged name): close quietly
+      setRenaming(null)
+      return
+    }
+    setBusy(true)
+    try {
+      const { path: newPath, target } = await call('Rename', path, filename)
+      setVersion(value => value + 1)
+      setRenaming(null)
+      // keep an open tab consistent: the tab id is the path key, and save()
+      // on the backend compares the realpath recorded at read time, so both
+      // the id and the recorded target have to move with the rename or the
+      // next save would fail with "file location changed on disk"
+      const oldId = pathKey(path)
+      const newId = pathKey(newPath)
+      setTabs(items => items.map(tab => tab.id === oldId ? { ...tab, id: newId, path: newPath, target } : tab))
+      setActive(current => current === oldId ? newId : current)
+      setSelected(current => pathKey(current) === oldId ? newPath : current)
+    } catch (error) {
+      message.error(error.message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -240,6 +310,23 @@ export default function LocalWorkspace ({ notes, visible }) {
     }
   }
 
+  // compact save button rendered inside SimpleEditor's toolbar (next to the
+  // outline/copy icons): "lights up" as primary only when the tab is dirty
+  function renderSaveButton (tab) {
+    const isDirty = tab.text !== tab.savedText
+    return (
+      <Button
+        size='small'
+        type={isDirty ? 'primary' : 'default'}
+        loading={tab.saving}
+        disabled={!isDirty}
+        onClick={() => save(tab)}
+      >
+        {t('Save', '保存')}
+      </Button>
+    )
+  }
+
   function close (id) {
     const tab = tabs.find(item => item.id === id)
     if (!tab || saving.current.has(id)) return
@@ -254,7 +341,7 @@ export default function LocalWorkspace ({ notes, visible }) {
   }
 
   const treeRoots = notes ? roots : [directory].filter(Boolean)
-  const actions = { open, directory: directoryAction }
+  const actions = { open, context: contextAction }
   return (
     <div className='local-workspace'>
       <div className='local-workspace-tree'>
@@ -321,10 +408,17 @@ export default function LocalWorkspace ({ notes, visible }) {
                         }
                       }}
                     >
-                      <Button size='small' loading={tab.saving} disabled={tab.text === tab.savedText} onClick={() => save(tab)}>
-                        {t('Save', '保存')}
-                      </Button>
-                      <SimpleEditor path={tab.path} value={tab.text} onChange={event => update(tab.id, { text: event.target.value })} />
+                      <SimpleEditor
+                        path={tab.path}
+                        value={tab.text}
+                        // milkdown emits the markdown string directly, the plain
+                        // textarea emits a DOM event: accept both shapes
+                        onChange={event => update(tab.id, { text: event?.target?.value ?? event })}
+                        toolbarExtra={renderSaveButton(tab)}
+                        // local plain-text files get the monaco (vs code)
+                        // editing surface; markdown files keep milkdown
+                        monaco={!isMarkdownFile(tab.path)}
+                      />
                     </div>
                     )
               }))}
@@ -345,6 +439,22 @@ export default function LocalWorkspace ({ notes, visible }) {
           value={creation?.name || ''}
           onChange={event => setCreation(current => ({ ...current, name: event.target.value }))}
           onPressEnter={submitCreation}
+        />
+      </Modal>
+      <Modal
+        open={visible && !!renaming}
+        title={t('Rename', '重命名')}
+        confirmLoading={busy}
+        okButtonProps={{ disabled: !renaming?.name.trim() }}
+        onOk={submitRename}
+        onCancel={() => { if (!busy) setRenaming(null) }}
+      >
+        <Input
+          ref={renameInputRef}
+          aria-label={t('Name', '名称')}
+          value={renaming?.name || ''}
+          onChange={event => setRenaming(current => ({ ...current, name: event.target.value }))}
+          onPressEnter={submitRename}
         />
       </Modal>
     </div>

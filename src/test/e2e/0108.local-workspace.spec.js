@@ -80,11 +80,17 @@ test('full workspace opens local shells and edits notes in multiple folders', as
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('local.txt')
     await page.getByRole('button', { name: 'OK', exact: true }).click()
     await panel.getByRole('button', { name: 'local.txt', exact: true }).dblclick()
-    await panel.locator('.simple-editor textarea').fill('local draft')
+    // plain text files open in the monaco surface (no textarea anymore);
+    // type through the monaco editable and read back via its model
+    const monacoBox = panel.locator('.monaco-editor-host .MonacoEditor, .monaco-editor-host .view-lines').first()
+    await expect(monacoBox).toBeVisible()
+    await panel.locator('.monaco-editor-host').click()
+    await page.keyboard.type('local draft')
+    await expect.poll(() => page.evaluate(() => document.querySelector('.monaco-editor-host .view-lines')?.textContent)).toContain('local draft')
     await page.evaluate(() => window.store.exit())
     await expect(page.getByText('Quit and discard unsaved local files and notes?')).toBeVisible()
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await expect(panel.locator('.simple-editor textarea')).toHaveValue('local draft')
+    await expect(panel.locator('.monaco-editor-host .view-lines')).toContainText('local draft')
     await panel.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(() => fs.readFileSync(path.join(project, 'local.txt'), 'utf8')).toBe('local draft')
 
@@ -98,11 +104,34 @@ test('full workspace opens local shells and edits notes in multiple folders', as
     await menu('New Markdown file').click()
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('workspace-note')
     await page.getByRole('button', { name: 'OK', exact: true }).click()
-    await panel.locator('.simple-editor textarea:visible').fill('# Workspace note')
-    await panel.getByRole('tab', { name: 'Preview', exact: true }).click()
-    await expect(panel.getByRole('heading', { name: 'Workspace note' })).toBeVisible()
+    // markdown notes open the milkdown WYSIWYG surface (prosemirror), not the
+    // plain textarea; typing into it serializes back through the listener
+    const prosemirror = panel.locator('.milkdown-editor-host .ProseMirror:visible')
+    await expect(prosemirror).toBeVisible()
+    await prosemirror.click()
+    await prosemirror.pressSequentially('# Workspace note')
+    await expect(prosemirror.locator('h1')).toHaveText('Workspace note')
     await panel.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(() => fs.readFileSync(path.join(project, 'workspace-note.md'), 'utf8')).toBe('# Workspace note')
+
+    // right-click rename on a note: the tree entry, the tab label and the
+    // save target all move together
+    const noteRow = panel.getByTitle(/[\\/]workspace-note\.md$/)
+    await noteRow.click({ button: 'right' })
+    await menu('Rename').click()
+    const renameBox = page.getByRole('textbox', { name: 'Name', exact: true })
+    await expect(renameBox).toHaveValue('workspace-note.md')
+    await renameBox.fill('renamed-note.md')
+    await page.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(panel.getByTitle(/[\\/]renamed-note\.md$/)).toBeVisible()
+    await expect(panel.locator('.local-workspace-tabs').getByTitle(/[\\/]renamed-note\.md$/)).toBeVisible()
+    await expect(fs.existsSync(path.join(project, 'workspace-note.md'))).toBe(false)
+    // the editor keeps its content after the rename, and a save lands on disk
+    // under the new path (the tab followed the rename without a reopen)
+    await expect(prosemirror.locator('h1')).toHaveText('Workspace note')
+    await panel.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect.poll(() => fs.readFileSync(path.join(project, 'renamed-note.md'), 'utf8')).toContain('# Workspace note')
+    expect(fs.existsSync(path.join(project, 'renamed-note.md'))).toBe(true)
 
     await page.reload()
     await page.waitForFunction(() => window.store?.configLoaded && window.et.wsOpened)

@@ -325,6 +325,7 @@ function initIpc () {
     localWorkspaceRoots: () => require('./local-workspace').roots(),
     localWorkspaceList: directory => require('./local-workspace').list(directory),
     localWorkspaceCreate: (...args) => require('./local-workspace').create(...args),
+    localWorkspaceRename: (...args) => require('./local-workspace').rename(...args),
     localWorkspaceRead: file => require('./local-workspace').read(file),
     localWorkspaceSave: (...args) => require('./local-workspace').save(...args),
     localWorkspaceCanonical: directory => require('./local-workspace').canonical(directory),

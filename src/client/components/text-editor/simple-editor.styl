@@ -1,65 +1,226 @@
-// markdown preview pane of the text editor (simple-editor.jsx)
+// markdown editor pane of the text editor (simple-editor.jsx)
 //
-// react-markdown emits plain html, so this is bare element selectors scoped to
-// the pane. Colours are the theme vars, same as the ai answer styling, so it
-// follows light/dark without a second rule set.
-.simple-editor-preview
-  min-height 200px
-  // the textarea it replaces is 20 rows tall; cap the pane instead of letting
-  // the modal grow with the document
-  max-height 70vh
+// the markdown surface is milkdown (prosemirror html), so this file carries
+// bare element selectors scoped to the pane. Colours are the theme vars, same
+// as the ai answer styling, so it follows light/dark without a second rule
+// set.
+
+// the editor fills its container top to bottom: the toolbar row keeps its
+// natural height, the editing surface takes everything below it.
+// .local-file-editor stretches .simple-editor with flex: 1, so the whole
+// chain reaches the bottom of the workspace tab
+.simple-editor
+  display flex
+  flex-direction column
+  height 100%
+  min-height 0
+
+.simple-editor-edit
+  display flex
+  flex-direction column
+  flex 1
+  min-height 0
+
+// plain text editing: the textarea is the flex child, it scrolls itself
+.simple-editor-edit .simple-editor-input
+  flex 1
+  min-height 0
+  resize none
+
+// markdown: the toolbar row, then the milkdown surface filling the rest
+.simple-editor-milkdown
+  flex 1
+  min-height 0
+  display flex
+  flex-direction column
+
+.simple-editor-loading
+  flex 1
+  display flex
+  align-items center
+  justify-content center
+
+// the editing surface gets its own frame so its bounds are obvious against
+// the panel (same border/radius as the monaco surface, so both editors read
+// as one kind of control)
+.simple-editor-milkdown .milkdown-editor-host
+  flex 1
+  min-height 0
+  display flex
+  flex-direction column
+  border 1px solid var(--main-lighter)
+  border-radius 3px
+  overflow hidden
+  background var(--main)
+
+// milkdown mounts prosemirror inside [data-milkdown-root]; make the chain
+// scrollable inside the pane instead of growing the page
+.simple-editor-milkdown .milkdown-editor-host [data-milkdown-root]
+  flex 1
+  min-height 0
   overflow auto
-  padding 4px 12px
-  border 1px solid var(--main-darker)
-  border-radius 4px
+
+.simple-editor-milkdown .milkdown-editor-host .milkdown-editor-loading
+  padding 12px
+  color var(--text-dark)
+
+// the milkdown surface: document-like typography on the theme variables.
+// .milkdown scopes prosemirror's own rules (its prosemirror.css resets the
+// basics); these cover what the app themes must own. Every layer declares
+// its colours explicitly — milkdown ships no theme of its own, and an unset
+// background falls back to the browser default (white) which is unreadable
+// on the dark ui
+.simple-editor-milkdown .milkdown
+  background transparent
   color var(--text)
   line-height 1.6
   word-wrap break-word
 
-  h1, h2, h3, h4, h5, h6
-    margin 0.8em 0 0.4em
-    line-height 1.3
-    font-weight 600
-    color var(--text-light)
-  h1
-    font-size 1.6em
-    padding-bottom 0.2em
-    border-bottom 1px solid var(--main-darker)
-  h2
-    font-size 1.4em
-  h3
-    font-size 1.2em
-  h4, h5, h6
-    font-size 1em
-  p, ul, ol, blockquote, pre, table
-    margin 0 0 0.8em
-  ul, ol
-    padding-left 1.6em
-  blockquote
-    padding 0 0.8em
-    border-left 3px solid var(--main-lighter)
-    color var(--text-dark)
-  code
-    padding 0.1em 0.3em
-    border-radius 3px
-    background var(--main-darker)
-    font-size 0.9em
-  pre
-    padding 8px 10px
-    border-radius 4px
-    overflow-x auto
-    background var(--main-darker)
+  .ProseMirror
+    outline none
+    background transparent
+    color var(--text)
+    caret-color var(--text-light)
+    // primary-tinted selection: readable in both light and dark themes
+    ::selection
+      background rgba(8, 140, 255, 0.35)
+    padding 8px 12px
+    // keep the editing surface at least a pane tall so a click below a short
+    // document still lands in the editor
+    min-height 100%
+
+    h1, h2, h3, h4, h5, h6
+      margin 0.8em 0 0.4em
+      line-height 1.3
+      font-weight 600
+      color var(--text-light)
+    h1
+      font-size 1.6em
+      padding-bottom 0.2em
+      border-bottom 1px solid var(--main-lighter)
+    h2
+      font-size 1.4em
+      // subtle tint so heading levels stay distinguishable at a glance
+      padding-left 0.4em
+      border-left 3px solid var(--primary)
+    h3
+      font-size 1.2em
+    h4, h5, h6
+      font-size 1em
+      color var(--text)
+    p, ul, ol, blockquote, pre, table
+      margin 0 0 0.8em
+    ul, ol
+      padding-left 1.6em
+    li
+      margin 0.15em 0
+      // list markers inherit --text-dark which is too dim; lift them
+      &::marker
+        color var(--text-light)
+    strong
+      color var(--text-light)
+    blockquote
+      padding 0.2em 0.8em
+      border-left 3px solid var(--primary)
+      color var(--text)
+      // blockquote text must not drop to the dim level: keep body contrast
+      p
+        color var(--text)
     code
-      padding 0
-      background transparent
-  table
-    border-collapse collapse
-  th, td
-    padding 4px 8px
-    border 1px solid var(--main-darker)
-    text-align left
-  img
-    max-width 100%
-  hr
-    border 0
-    border-top 1px solid var(--main-darker)
+      padding 0.1em 0.3em
+      border-radius 3px
+      background var(--main-darker)
+      color var(--text-light)
+      font-size 0.9em
+    pre
+      padding 8px 10px
+      border-radius 4px
+      overflow-x auto
+      background var(--main-darker)
+      border 1px solid var(--main-lighter)
+      code
+        padding 0
+        background transparent
+        color var(--text-light)
+    table
+      border-collapse collapse
+    th, td
+      padding 4px 8px
+      border 1px solid var(--main-lighter)
+      text-align left
+    th
+      color var(--text-light)
+      background var(--main-darker)
+    img
+      max-width 100%
+    hr
+      border 0
+      border-top 1px solid var(--main-lighter)
+    a
+      color var(--primary)
+      text-decoration underline
+      text-underline-offset 2px
+
+// document outline popover (markdown only, borrowed from MarkText's outline
+// panel): fixed-width panel so it never jumps between narrow and wide
+// headings; long titles wrap instead of being cut off
+.simple-editor-outline
+  max-height 360px
+  overflow auto
+  display flex
+  flex-direction column
+  width 300px
+  max-width calc(100vw - 40px)
+
+.simple-editor-outline-item
+  border 0
+  // every item shares the same horizontal rhythm so the indent ladder reads
+  // as a tree; titles wrap to multiple lines instead of truncating
+  padding 4px 8px
+  text-align left
+  line-height 1.5
+  color inherit
+  background transparent
+  cursor pointer
+  overflow-wrap anywhere
+  &:hover
+    background var(--main-darker)
+
+.simple-editor-outline-h1
+  font-weight 600
+
+.simple-editor-outline-h2
+  padding-left 16px
+
+.simple-editor-outline-h3
+  padding-left 28px
+
+.simple-editor-outline-h4, .simple-editor-outline-h5, .simple-editor-outline-h6
+  padding-left 40px
+  font-size 0.92em
+
+.simple-editor-outline-empty
+  color var(--text-dark)
+  padding 4px 8px
+
+// the markdown toolbar row: save (text), outline and copy (icon only) sit
+// side by side, so pin them to one shared height — antd sizes icon-only
+// buttons narrower than text buttons, and the default width would otherwise
+// make the row look uneven
+.simple-editor-markdown .ant-btn
+  display inline-flex
+  align-items center
+  justify-content center
+
+// the same SimpleEditor also serves the remote-file edit modal
+// (text-editor-form.jsx). A modal sizes itself from content, so without a cap
+// a tall document would stretch the modal past the window; cap the editor
+// there and let the surface scroll internally. The workspace tab overrides
+// this via .local-file-editor's flex sizing.
+.ant-modal .simple-editor
+  height auto
+  min-height 300px
+  max-height 70vh
+
+.ant-modal .simple-editor-milkdown .milkdown-editor-host [data-milkdown-root]
+  max-height calc(70vh - 60px)

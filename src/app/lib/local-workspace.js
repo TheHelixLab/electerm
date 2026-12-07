@@ -6,6 +6,17 @@ const { createHash, randomUUID } = require('node:crypto')
 const digest = data => createHash('sha256').update(data).digest('hex')
 const saves = new Set()
 
+// invalid file/folder names: windows has the long reserved list, posix only
+// forbids the path separator (path.join below does the real separator work)
+const invalidName = process.platform === 'win32'
+  ? /[<>:"/\\|?*]|[. ]$|^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i
+  : /\//
+
+function validateName (name) {
+  if (typeof name !== 'string' || !name.trim() || name === '.' || name === '..' ||
+      name.includes('\0') || invalidName.test(name)) throw new Error('Invalid name')
+}
+
 async function roots () {
   if (process.platform !== 'win32') return [os.homedir()]
   const drives = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => letter + ':\\')
@@ -35,15 +46,49 @@ async function list (directory) {
 }
 
 async function create (directory, name, folder) {
-  const invalid = process.platform === 'win32'
-    ? /[<>:"/\\|?*]|[. ]$|^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i
-    : /\//
-  if (typeof name !== 'string' || !name.trim() || name === '.' || name === '..' ||
-      name.includes('\0') || invalid.test(name)) throw new Error('Invalid name')
+  validateName(name)
   const fullPath = path.join(directory, name)
   if (folder) await fs.mkdir(fullPath)
   else await fs.writeFile(fullPath, '', { flag: 'wx' })
   return fullPath
+}
+
+// rename a file or folder within its own directory; the new name must not
+// collide, so an existing target never gets silently overwritten
+async function rename (oldPath, name) {
+  validateName(name)
+  const newPath = path.join(path.dirname(oldPath), name)
+  const sameEntry = pathKeyOf(oldPath) === pathKeyOf(newPath)
+  if (oldPath === newPath) return { path: oldPath, target: await fs.realpath(oldPath) }
+  // check-then-act, but the final rename is the authority: entries created in
+  // between surface as an fs error instead of a silent overwrite. A case-only
+  // rename on a case-insensitive filesystem resolves to the old entry itself,
+  // so the collision check is skipped there and fs.rename does the real work.
+  await fs.lstat(oldPath)
+  if (!sameEntry) {
+    // any existing entry blocks the rename — files, folders, either kind
+    const occupied = await fs.lstat(newPath).then(() => true, error => {
+      if (error.code === 'ENOENT') return false
+      throw error
+    })
+    if (occupied) throw new Error('An entry with this name already exists')
+  }
+  // windows keeps a directory busy while it (or anything under it) is the
+  // process cwd; surface that as a clear error instead of EPERM
+  if (process.platform === 'win32' && (await fs.stat(oldPath)).isDirectory()) {
+    const oldReal = await fs.realpath(oldPath).catch(() => '')
+    const cwdReal = await fs.realpath(process.cwd()).catch(() => '')
+    if (oldReal && cwdReal && (cwdReal === oldReal || cwdReal.startsWith(oldReal + path.sep))) {
+      throw new Error('The folder is in use by the app')
+    }
+  }
+  await fs.rename(oldPath, newPath)
+  return { path: newPath, target: await fs.realpath(newPath) }
+}
+
+// the renderer keys tabs by path, case-insensitively on windows
+function pathKeyOf (p) {
+  return process.platform === 'win32' ? p.toLowerCase() : p
 }
 
 async function read (file) {
@@ -80,4 +125,4 @@ async function save (file, { target, version, text }) {
   }
 }
 
-module.exports = { roots, list, create, read, save, canonical: fs.realpath }
+module.exports = { roots, list, create, rename, read, save, canonical: fs.realpath }

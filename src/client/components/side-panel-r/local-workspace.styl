@@ -72,9 +72,24 @@
           flex 1
           min-height 0
 
+// the file pane is a column: the save button row, then the editor filling
+// whatever is left; overflow lives inside the editor, not here, so the
+// editor really does reach the bottom of the tab. The monaco variant puts
+// its toolbar + surface in the same flex chain (toolbar keeps its height,
+// the surface flexes to the bottom edge)
 .local-file-editor
+  display flex
+  flex-direction column
   height 100%
-  overflow auto
+  min-height 0
+  overflow hidden
+  > .simple-editor
+    flex 1
+    min-height 0
+  .simple-editor-monaco
+    display flex
+    flex-direction column
+    min-height 0
 
 .local-terminal
   display flex

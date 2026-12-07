@@ -1,0 +1,17 @@
+// monaco host fills the whole editor pane below the toolbar: the flex chain
+// (local-file-editor -> simple-editor -> host) gives it every pixel left,
+// and monaco's automaticLayout keeps the canvas in sync with resizes.
+// The background is NOT forced transparent here: monaco paints its own
+// theme background, and overriding it would expose the browser default
+// (white) under a dark syntax palette.
+.monaco-editor-host
+  flex 1
+  min-height 0
+  height 100%
+  overflow hidden
+
+// the host border: a subtle theme-aware frame so the editing surface is
+// distinguishable from the panel without stealing space from the content
+.local-file-editor .monaco-editor-host
+  border 1px solid var(--main-lighter)
+  border-radius 3px

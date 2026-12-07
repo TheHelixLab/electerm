@@ -1,25 +1,32 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { Input, Button, Flex, Tabs } from 'antd'
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react'
+import { Input, Button, Flex, Popover, Spin } from 'antd'
 import {
   ArrowUpOutlined,
   ArrowDownOutlined,
   SearchOutlined,
-  CopyOutlined
+  CopyOutlined,
+  UnorderedListOutlined
 } from '@ant-design/icons'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { copy } from '../../common/clipboard'
 import { escapeRegExp } from 'lodash-es'
-import MarkdownLink from '../common/markdown-link'
 import './simple-editor.styl'
 
 const e = window.translate
 
+// the WYSIWYG markdown editor is code-split: it pulls in milkdown (which
+// bundles prosemirror and a small vue runtime via @milkdown/components), so
+// the chunk should only load when a markdown note is actually opened
+const MilkdownEditor = lazy(() => import('./milkdown-editor'))
+
+// the monaco surface for local plain-text files is code-split: monaco pulls
+// in a few megabytes, so the chunk only loads when a local file tab opens
+const MonacoEditor = lazy(() => import('./monaco-editor'))
+
 const markdownExtRe = /\.(md|markdown|mdown|mkdn|mkd)$/i
 
 /**
- * whether a file path is a markdown file, in which case the editor
- * offers a preview tab next to the plain text one
+ * whether a file path is a markdown file, in which case the editor renders
+ * the milkdown WYSIWYG surface instead of the plain textarea
  */
 export function isMarkdownFile (path) {
   return markdownExtRe.test(path || '')
@@ -30,14 +37,24 @@ export default function SimpleEditor (props) {
   const [occurrences, setOccurrences] = useState([])
   const [currentMatch, setCurrentMatch] = useState(-1)
   const [isNavigating, setIsNavigating] = useState(false)
-  const [activeTab, setActiveTab] = useState('edit')
+  const [outlineOpen, setOutlineOpen] = useState(false)
   const editorRef = useRef(null)
+  const markdownPaneRef = useRef(null)
   const markdown = isMarkdownFile(props.path)
 
-  // the same editor instance is reused for the next file, always start on edit
-  useEffect(() => {
-    setActiveTab('edit')
-  }, [props.path])
+  // document outline for the milkdown surface: heading lines of the markdown
+  // source, with the character offset kept as a stable react key
+  const outline = useMemo(() => {
+    if (!markdown) return []
+    const items = []
+    let offset = 0
+    for (const line of (props.value || '').split('\n')) {
+      const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line)
+      if (match) items.push({ level: match[1].length, text: match[2], offset })
+      offset += line.length + 1
+    }
+    return items
+  }, [markdown, props.value])
 
   // When currentMatch changes, highlight the match in textarea
   useEffect(() => {
@@ -207,6 +224,73 @@ export default function SimpleEditor (props) {
     )
   }
 
+  // outline click: scroll the milkdown surface to the rendered heading the
+  // item stands for (index-aligned with the source order)
+  const goToOutlineItem = (item) => {
+    setOutlineOpen(false)
+    const headings = markdownPaneRef.current?.querySelectorAll('.milkdown-editor-host h1,.milkdown-editor-host h2,.milkdown-editor-host h3,.milkdown-editor-host h4,.milkdown-editor-host h5,.milkdown-editor-host h6')
+    headings?.[outline.indexOf(item)]?.scrollIntoView({ block: 'start' })
+  }
+
+  const renderOutline = () => (
+    <Popover
+      open={outlineOpen}
+      onOpenChange={setOutlineOpen}
+      trigger={['click']}
+      placement='bottomRight'
+      // keep the panel inside the window: a long heading near the right edge
+      // would otherwise be clipped by the viewport
+      autoAdjustOverflow
+      content={
+        <div className='simple-editor-outline'>
+          {outline.length
+            ? outline.map(item => (
+              <button
+                type='button'
+                key={item.offset}
+                className={'simple-editor-outline-item simple-editor-outline-h' + item.level}
+                title={item.text}
+                onClick={() => goToOutlineItem(item)}
+              >
+                {item.text}
+              </button>
+            ))
+            : <span className='simple-editor-outline-empty'>{e('No headings', '暂无标题')}</span>}
+        </div>
+      }
+    >
+      <Button size='small' disabled={!outline.length} title={e('Outline', '大纲')}>
+        <UnorderedListOutlined />
+      </Button>
+    </Popover>
+  )
+
+  // markdown: the milkdown WYSIWYG surface replaces the textarea/preview tab
+  // pair. The textarea search (setSelectionRange based) has no equivalent on
+  // a rich surface, so only the caller's extra actions (save), outline and
+  // copy stay in the toolbar
+  if (markdown) {
+    return (
+      <div className='simple-editor simple-editor-markdown' ref={markdownPaneRef}>
+        <Flex className='mg1b' justify='flex-end' gap={4}>
+          {props.toolbarExtra}
+          {renderOutline()}
+          <Button
+            size='small'
+            onClick={copyEditorContent}
+          >
+            <CopyOutlined />
+          </Button>
+        </Flex>
+        <div className='simple-editor-milkdown'>
+          <Suspense fallback={<div className='simple-editor-loading'><Spin /></div>}>
+            <MilkdownEditor value={props.value} onChange={props.onChange} />
+          </Suspense>
+        </div>
+      </div>
+    )
+  }
+
   const editPane = (
     <>
       <Flex className='mg1b' justify='space-between'>
@@ -230,48 +314,26 @@ export default function SimpleEditor (props) {
       </Flex>
       <Input.TextArea
         ref={editorRef}
+        className='simple-editor-input'
         value={props.value}
         onChange={props.onChange}
-        rows={20}
       />
     </>
   )
 
-  // plain text: nothing to preview
-  if (!markdown) {
-    return (
-      <div className='simple-editor'>
-        {editPane}
-      </div>
-    )
-  }
-
-  const previewPane = (
-    <div className='simple-editor-preview'>
-      {/* only parsed while visible: an inactive pane stays mounted, and
-          re-rendering a large markdown document on every keystroke in the
-          edit tab is not a cost worth paying for something nobody sees */}
-      {activeTab === 'preview' && (
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{ a: MarkdownLink }}
-        >
-          {props.value || ''}
-        </ReactMarkdown>
-      )}
-    </div>
-  )
-
+  // plain text: search, copy and the textarea, nothing to preview. When the
+  // caller opts in (local workspace file tabs), the editing surface upgrades
+  // to monaco (vs code editor) — same value/onChange contract
+  const useMonaco = !!props.monaco
   return (
-    <div className='simple-editor'>
-      <Tabs
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        items={[
-          { key: 'edit', label: e('edit'), children: editPane },
-          { key: 'preview', label: e('preview'), children: previewPane }
-        ]}
-      />
+    <div className={'simple-editor simple-editor-plain' + (useMonaco ? ' simple-editor-monaco' : '')}>
+      {useMonaco
+        ? (
+          <Suspense fallback={<div className='simple-editor-loading'><Spin /></div>}>
+            <MonacoEditor path={props.path} value={props.value} onChange={props.onChange} />
+          </Suspense>
+          )
+        : <div className='simple-editor-edit'>{editPane}</div>}
     </div>
   )
 }
