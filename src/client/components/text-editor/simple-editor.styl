@@ -212,17 +212,29 @@
   align-items center
   justify-content center
 
-// Keep the editor at 80% of the viewport and let the action rows size naturally.
-.file-edit-form
+.file-edit-modal > .custom-modal-container
+  align-items center
+
+  > .custom-modal-content
+    box-sizing border-box
+    height 80vh
+    margin-top 0
+    display grid
+    grid-template-rows auto minmax(0, 1fr)
+
+    > .custom-modal-body
+      min-height 0
+      padding-top 10px
+      overflow auto
+
+      > .file-edit-spin,
+      > .file-edit-spin > .file-edit-spin-content
+        height 100%
+
+.file-edit-modal .file-edit-form
+  height 100%
   display grid
-  grid-template-rows 80vh auto auto
+  grid-template-rows minmax(0, 1fr) auto auto
 
 .file-edit-field
   min-height 0
-  margin-bottom 0
-
-  > .ant-form-item-row,
-  .ant-form-item-control,
-  .ant-form-item-control-input,
-  .ant-form-item-control-input-content
-    height 100%

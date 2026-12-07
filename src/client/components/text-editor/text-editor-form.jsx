@@ -58,12 +58,11 @@ export default function TextEditorForm (props) {
       layout='vertical'
       initialValues={{ text }}
     >
-      <FormItem
-        name='text'
-        className='file-edit-field'
-      >
-        <SimpleEditor path={props.path} />
-      </FormItem>
+      <div className='file-edit-field'>
+        <FormItem name='text' noStyle>
+          <SimpleEditor path={props.path} />
+        </FormItem>
+      </div>
       <div className='pd1t pd2b'>
         <Button
           type='primary'
