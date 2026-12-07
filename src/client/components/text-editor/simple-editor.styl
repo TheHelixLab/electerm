@@ -212,15 +212,17 @@
   align-items center
   justify-content center
 
-// the same SimpleEditor also serves the remote-file edit modal
-// (text-editor-form.jsx). A modal sizes itself from content, so without a cap
-// a tall document would stretch the modal past the window; cap the editor
-// there and let the surface scroll internally. The workspace tab overrides
-// this via .local-file-editor's flex sizing.
-.ant-modal .simple-editor
-  height auto
-  min-height 300px
-  max-height 70vh
+// Keep the editor at 80% of the viewport and let the action rows size naturally.
+.file-edit-form
+  display grid
+  grid-template-rows 80vh auto auto
 
-.ant-modal .simple-editor-milkdown .milkdown-editor-host [data-milkdown-root]
-  max-height calc(70vh - 60px)
+.file-edit-field
+  min-height 0
+  margin-bottom 0
+
+  > .ant-form-item-row,
+  .ant-form-item-control,
+  .ant-form-item-control-input,
+  .ant-form-item-control-input-content
+    height 100%

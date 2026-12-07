@@ -54,11 +54,13 @@ export default function TextEditorForm (props) {
       onFinish={handleSubmit}
       form={form}
       name='text-edit-form'
+      className='file-edit-form'
       layout='vertical'
       initialValues={{ text }}
     >
       <FormItem
         name='text'
+        className='file-edit-field'
       >
         <SimpleEditor path={props.path} />
       </FormItem>
