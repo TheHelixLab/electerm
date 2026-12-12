@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import { Dropdown } from 'antd'
 import { isWin } from '../../common/constants'
+import { copy, readClipboardAsync } from '../../common/clipboard'
 import { createTerm, resizeTerm } from '../terminal/terminal-apis'
 import { openTerminalSocket } from '../terminal/terminal-transport'
 import AttachAddon from '../terminal/attach-addon-custom'
 import { loadTerminal, loadFitAddon, loadAttachAddon } from '../terminal/xterm-loader'
 
+const e = window.translate
+
 export default function LocalTerminal ({ id, directory, visible }) {
   const host = useRef(null)
   const fitVisible = useRef(null)
+  const termRef = useRef(null)
   const [status, setStatus] = useState('')
+  const [hasSelection, setHasSelection] = useState(false)
 
   useEffect(() => {
     const lifetime = new AbortController()
@@ -34,6 +40,7 @@ export default function LocalTerminal ({ id, directory, visible }) {
         cursorBlink: config.cursorBlink,
         theme: { foreground, background, cursor, selectionBackground }
       })
+      termRef.current = term
       const fit = new FitAddon()
       term.loadAddon(fit)
       term.open(element)
@@ -45,6 +52,30 @@ export default function LocalTerminal ({ id, directory, visible }) {
       fitVisible.current(true)
       observer = new ResizeObserver(() => fitVisible.current?.())
       observer.observe(element)
+      term.onSelectionChange(() => {
+        const selected = term.hasSelection()
+        setHasSelection(selected)
+        // same "copy on select" setting the main terminals honour
+        if (selected && config.copyWhenSelect && !window.store.onOperation) {
+          copy(term.getSelection())
+        }
+      })
+      // copy support like the main terminals: with a selection, ctrl+c /
+      // ctrl+shift+c (meta+c on mac) copy it instead of reaching the shell;
+      // with no selection bare ctrl+c still sends SIGINT to the running job
+      term.attachCustomKeyEventHandler(event => {
+        if (
+          event.type === 'keydown' &&
+          (event.ctrlKey || event.metaKey) &&
+          !event.altKey &&
+          (event.key === 'c' || event.key === 'C') &&
+          term.hasSelection()
+        ) {
+          copy(term.getSelection())
+          return false
+        }
+        return true
+      })
       const session = await createTerm({
         execWindows: config.execWindows,
         execWindowsArgs: config.execWindowsArgs,
@@ -83,6 +114,7 @@ export default function LocalTerminal ({ id, directory, visible }) {
       addon?.dispose()
       socket?.close()
       term?.dispose()
+      termRef.current = null
       fitVisible.current = null
     }
   }, [id, directory])
@@ -91,10 +123,42 @@ export default function LocalTerminal ({ id, directory, visible }) {
     if (visible) fitVisible.current?.(true)
   }, [visible])
 
+  // right-click menu: the discoverable way to copy output the shortcuts can
+  // miss — same item set the main terminal menu offers around the clipboard
+  const menuItems = [
+    { key: 'copy', label: e('copy'), disabled: !hasSelection },
+    { key: 'paste', label: e('paste') },
+    { key: 'selectAll', label: e('selectall') },
+    { type: 'divider' },
+    { key: 'clear', label: e('clear') }
+  ]
+  const onMenuClick = ({ key }) => {
+    const term = termRef.current
+    if (!term) return
+    if (key === 'copy') {
+      if (term.hasSelection()) copy(term.getSelection())
+    } else if (key === 'paste') {
+      readClipboardAsync().then(text => {
+        term.paste(text || '')
+        term.focus()
+      })
+    } else if (key === 'selectAll') {
+      term.selectAll()
+    } else if (key === 'clear') {
+      term.clear()
+      term.focus()
+    }
+  }
+
   return (
-    <div className='local-terminal'>
-      {status && <div role='status'>{status}</div>}
-      <div className='local-terminal-host term-wrap' ref={host} />
-    </div>
+    <Dropdown
+      menu={{ items: menuItems, onClick: onMenuClick }}
+      trigger={['contextMenu']}
+    >
+      <div className='local-terminal'>
+        {status && <div role='status'>{status}</div>}
+        <div className='local-terminal-host term-wrap' ref={host} />
+      </div>
+    </Dropdown>
   )
 }

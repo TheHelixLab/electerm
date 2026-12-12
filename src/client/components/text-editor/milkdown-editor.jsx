@@ -20,6 +20,7 @@ import { Milkdown, MilkdownProvider, useEditor } from '@milkdown/react'
 import { Editor, rootCtx, defaultValueCtx } from '@milkdown/kit/core'
 import { commonmark } from '@milkdown/kit/preset/commonmark'
 import { gfm } from '@milkdown/kit/preset/gfm'
+import { history } from '@milkdown/kit/plugin/history'
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener'
 import { getMarkdown, replaceAll } from '@milkdown/kit/utils'
 import '@milkdown/kit/prose/view/style/prosemirror.css'
@@ -47,6 +48,9 @@ function MilkdownEditorInner ({ value, onChange }) {
       })
       .use(commonmark)
       .use(gfm)
+      // prosemirror ships no undo on its own: without the history plugin
+      // ctrl+z / ctrl+y (ctrl+shift+z) do nothing in the note editor
+      .use(history)
       .use(listener)
   }, [])
 

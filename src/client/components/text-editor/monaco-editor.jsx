@@ -252,13 +252,13 @@ function MonacoEditorInner ({ value, onChange, path }) {
       scrollBeyondLastLine: false,
       wordWrap: 'on',
       renderWhitespace: 'none',
-      // keep the context menu (copy/paste/select all) working in electron
-      contextmenu: true,
-      // ctrl+s is owned by the app (local-workspace container); do not let
-      // monaco swallow it
-      keybindings: []
+      // keep the context menu (copy/paste/select all) working in electron;
+      // monaco does not register ctrl+s by default, so the app-owned save
+      // flow (keydown on the local-file-editor container) receives it, and
+      // built-in commands like undo/redo (ctrl+z / ctrl+y) keep working
+      // through monaco's own keybinding registry
+      contextmenu: true
     })
-
     editor.onDidChangeModelContent(() => {
       const current = editor.getValue()
       if (current === valueRef.current) return
