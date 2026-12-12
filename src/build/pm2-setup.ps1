@@ -38,7 +38,27 @@ function Find-GlobalRoot($runtime) {
   if (-not $root -or -not [IO.Path]::IsPathRooted($root)) {
     throw 'npm returned an invalid global package directory.'
   }
+  # Some npm versions redact token-like folder names in command output.
+  if ($root.Contains('*')) {
+    if ($env:NPM_CONFIG_PREFIX -and [IO.Path]::IsPathRooted($env:NPM_CONFIG_PREFIX)) {
+      return (Join-Path $env:NPM_CONFIG_PREFIX 'node_modules')
+    }
+    throw 'npm hid part of its global directory. Set NPM_CONFIG_PREFIX to the full prefix and retry.'
+  }
   return $root
+}
+
+function Test-GlobalPM2($root) {
+  $package = Join-Path $root 'pm2'
+  if (-not (Test-Path -LiteralPath (Join-Path $package 'bin\pm2') -PathType Leaf)) {
+    return $false
+  }
+  try {
+    $manifest = Get-Content -LiteralPath (Join-Path $package 'package.json') -Raw | ConvertFrom-Json
+    return ($manifest.name -eq 'pm2' -and [bool]$manifest.version)
+  } catch {
+    return $false
+  }
 }
 
 function Install-PM2($runtime) {
@@ -64,8 +84,8 @@ function Install-PM2($runtime) {
       Write-Output "npm exited with code $($npm.ExitCode). $reason Log: $log"
       return 12
     }
-    $root = Find-GlobalRoot $runtime
-    if (-not (Test-Path -LiteralPath (Join-Path $root 'pm2\bin\pm2') -PathType Leaf)) {
+    # npm may create the configured global prefix on the first install.
+    if (-not (Test-GlobalPM2 (Find-GlobalRoot $runtime))) {
       Write-Output "npm completed but global PM2 was not found. Log: $log"
       return 13
     }
@@ -87,9 +107,19 @@ function Install-PM2($runtime) {
 try {
   $runtime = Find-NodeAndNpm
   if ($null -eq $runtime) { exit 10 }
-  if ($Mode -eq 'Check') { exit 0 }
+  $root = Find-GlobalRoot $runtime
   if ($Mode -eq 'Resolve') {
-    @{ node = $runtime.node; root = (Find-GlobalRoot $runtime) } | ConvertTo-Json -Compress
+    @{ node = $runtime.node; root = $root } | ConvertTo-Json -Compress
+    exit 0
+  }
+  $hasPM2 = Test-GlobalPM2 $root
+  if ($Mode -eq 'Check') {
+    # The installer treats 20 as a successful check with PM2 already present.
+    if ($hasPM2) { exit 20 }
+    exit 0
+  }
+  if ($hasPM2) {
+    Write-Output 'Global PM2 is already installed. Skipping installation.'
     exit 0
   }
   $result = @(Install-PM2 $runtime)

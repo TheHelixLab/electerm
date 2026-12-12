@@ -17,6 +17,7 @@ Var Pm2Checkbox
 Var Pm2Selected
 Var Pm2Status
 Var Pm2Directory
+Var Pm2AlreadyInstalled
 
 !macro customInit
   StrCpy $Pm2Selected ${BST_UNCHECKED}
@@ -51,7 +52,7 @@ Function Pm2Page
   ${NSD_CreateCheckbox} 0u 10u 100% 18u "$R0"
   Pop $Pm2Checkbox
   ${NSD_SetState} $Pm2Checkbox $Pm2Selected
-  !insertmacro Pm2Text $R0 "Setup will install PM2 globally with npm for your Windows account. An internet connection is required." "安装程序会为当前 Windows 用户通过 npm 全局安装 PM2，需要网络连接。"
+  !insertmacro Pm2Text $R0 "Setup checks for global PM2 in your Windows account. If PM2 is missing, Setup downloads it with npm." "安装程序会检查当前 Windows 用户是否已全局安装 PM2，缺少时才通过 npm 下载。"
   ${NSD_CreateLabel} 0u 38u 95% 48u "$R0"
   Pop $Pm2Status
   nsDialogs::Show
@@ -72,6 +73,7 @@ FunctionEnd
 
 Function Pm2PageLeave
   ${NSD_GetState} $Pm2Checkbox $Pm2Selected
+  StrCpy $Pm2AlreadyInstalled "0"
   ${If} $Pm2Selected != ${BST_CHECKED}
     Return
   ${EndIf}
@@ -94,6 +96,8 @@ Function Pm2ReadyPage
   !insertmacro Pm2Text $R0 "Node.js and npm are available. Setup will now install PM2 before electerm." "Node.js 和 npm 检查通过。安装时会先安装 PM2，再安装 electerm。"
   ${If} $Pm2Selected != ${BST_CHECKED}
     StrCpy $R0 ""
+  ${ElseIf} $Pm2AlreadyInstalled == "1"
+    !insertmacro Pm2Text $R0 "PM2 is already installed. Setup will reuse it for ezpm2gui." "已检测到 PM2，将直接用于 ezpm2gui。"
   ${EndIf}
   ${NSD_CreateLabel} 0u 58u 95% 50u "$R0"
   Pop $Pm2Status
@@ -111,7 +115,9 @@ Function Pm2RunPhase
   StrCpy $1 "error"
   StrCpy $2 ""
   ${If} $7 == "Check"
-    !insertmacro Pm2Text $R0 "Checking Node.js and npm…" "正在检查 Node.js 和 npm…"
+    !insertmacro Pm2Text $R0 "Checking Node.js, npm and PM2…" "正在检查 Node.js、npm 和 PM2…"
+  ${ElseIf} $Pm2AlreadyInstalled == "1"
+    !insertmacro Pm2Text $R0 "Verifying the existing PM2 installation…" "正在确认已有的 PM2 安装…"
   ${Else}
     !insertmacro Pm2Text $R0 "Installing PM2. This may take a few minutes." "正在安装 PM2，可能需要几分钟。"
   ${EndIf}
@@ -141,9 +147,12 @@ Function Pm2RunPhase
     ${EndIf}
     Call Pm2RunForUser
   ${EndIf}
-  !insertmacro Pm2Text $R0 "Setup will install PM2 globally with npm for your Windows account. An internet connection is required." "安装程序会为当前 Windows 用户通过 npm 全局安装 PM2，需要网络连接。"
+  !insertmacro Pm2Text $R0 "Setup checks for global PM2 in your Windows account. If PM2 is missing, Setup downloads it with npm." "安装程序会检查当前 Windows 用户是否已全局安装 PM2，缺少时才通过 npm 下载。"
   ${NSD_SetText} $Pm2Status "$R0"
-  ${If} $1 == "10"
+  ${If} $7 == "Check"
+  ${AndIf} $1 == "20"
+    StrCpy $Pm2AlreadyInstalled "1"
+  ${ElseIf} $1 == "10"
     !insertmacro Pm2Text $R0 "ezpm2gui requires Node.js and npm. Install Node.js with npm and reopen this installer, or uncheck ezpm2gui to continue." "ezpm2gui 需要可用的 Node.js 和 npm。请安装 Node.js（含 npm），重新打开安装程序，或取消勾选 ezpm2gui 后继续。"
     MessageBox MB_OK|MB_ICONEXCLAMATION "$R0"
     Abort
