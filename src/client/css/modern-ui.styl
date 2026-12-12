@@ -1,0 +1,261 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// modern-ui.styl — flat, modern visual layer
+//
+// Pure style overrides on top of the existing theme system: every colour comes
+// from the theme variables (--main / --text / --primary …) or the derived
+// tokens declared in includes/theme.styl (--radius-*, --border, --hover-bg …),
+// so all user themes keep working. Selectors are prefixed with `body` so this
+// file wins the cascade regardless of component style load order.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── foundation ───────────────────────────────────────────────────────────────
+
+body
+  ::selection
+    background unquote('color-mix(in srgb, var(--primary) 32%, transparent)')
+
+  input
+  textarea
+    caret-color var(--primary)
+
+  // consistent keyboard focus ring (inputs use their own token ring)
+  a:focus-visible
+  button:focus-visible
+  .ant-btn:focus-visible
+  [role='button']:focus-visible
+  .tab:focus-visible
+  .item-list-unit:focus-visible
+    outline 2px solid var(--ring)
+    outline-offset 1px
+
+// ── antd buttons ─────────────────────────────────────────────────────────────
+
+body .ant-btn
+  font-weight 500
+  transition color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease)
+  &:focus-visible
+    outline 2px solid var(--ring)
+    outline-offset 1px
+
+// text / link buttons get the flat overlay hover
+body .ant-btn-text:not(:disabled):not(.ant-btn-dangerous):hover
+  background var(--hover-bg)
+body .ant-btn-text:not(:disabled):not(.ant-btn-dangerous):active
+  background var(--active-bg)
+
+// icon-only buttons: rounded square reads more modern than a hard square
+body .ant-btn-icon-only
+  border-radius var(--radius-md)
+
+// ── antd inputs / selects / pickers ──────────────────────────────────────────
+
+body .ant-input
+body .ant-input-affix-wrapper
+body .ant-input-number
+body .ant-select .ant-select-selector
+body .ant-picker
+body .ant-mentions
+body .ant-input-otp .ant-input
+  transition border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease)
+
+body .ant-input:hover
+body .ant-input-affix-wrapper:hover
+body .ant-input-number:hover
+body .ant-select:not(.ant-select-disabled) .ant-select-selector:hover
+body .ant-picker:hover
+  border-color unquote('color-mix(in srgb, var(--primary) 55%, transparent)')
+
+// ── antd popovers / dropdowns / tooltips ─────────────────────────────────────
+
+body .ant-dropdown .ant-dropdown-menu
+body .ant-select-dropdown
+body .ant-cascader-menus
+body .ant-picker-dropdown .ant-picker-panel-container
+body .ant-popover .ant-popover-inner
+body .ant-popconfirm .ant-popover-inner
+  border-radius var(--radius-lg)
+  border 1px solid var(--border)
+  box-shadow var(--shadow-md)
+  padding 4px
+
+body .ant-tooltip .ant-tooltip-inner
+  border-radius var(--radius-md)
+
+body .ant-dropdown-menu-item
+body .ant-dropdown-menu-submenu-title
+  border-radius var(--radius-sm)
+  transition background-color var(--dur) var(--ease)
+
+body .ant-select-dropdown .ant-select-item
+  border-radius var(--radius-sm)
+  transition background-color var(--dur) var(--ease)
+
+// ── antd menus ───────────────────────────────────────────────────────────────
+
+body .ant-menu
+  .ant-menu-item
+  .ant-menu-submenu-title
+    transition background-color var(--dur) var(--ease), color var(--dur) var(--ease)
+
+// ── antd modal / drawer / message / notification ─────────────────────────────
+
+body .ant-modal-content
+  border-radius var(--radius-xl)
+  border 1px solid var(--border)
+  box-shadow var(--shadow-lg)
+
+body .ant-modal-header
+  border-bottom 1px solid var(--border)
+  padding-bottom 12px
+  margin-bottom 16px
+
+body .ant-drawer-content
+  border 1px solid var(--border)
+
+body .ant-message .ant-message-notice-content
+  border-radius var(--radius-lg)
+  border 1px solid var(--border)
+  box-shadow var(--shadow-md)
+
+body .ant-notification .ant-notification-notice
+  border-radius var(--radius-lg)
+  border 1px solid var(--border)
+  box-shadow var(--shadow-md)
+
+// ── antd tabs (settings pages etc.) ──────────────────────────────────────────
+
+body .ant-tabs-ink-bar
+  border-radius 2px
+
+body .ant-tabs-tab
+  transition color var(--dur) var(--ease)
+
+// ── antd table ───────────────────────────────────────────────────────────────
+
+body .ant-table
+  border-radius var(--radius-lg)
+
+body .ant-table-thead > tr > th
+  font-weight 600
+  border-color var(--border)
+
+body .ant-table-tbody > tr > td
+  border-color var(--border)
+
+body .ant-table-tbody > tr.ant-table-row:hover > td
+body .ant-table-tbody > tr > td.ant-table-cell-row-hover
+  background var(--hover-bg)
+
+// ── antd cards / lists / descriptions ────────────────────────────────────────
+
+body .ant-card
+  border-color var(--border)
+  transition border-color var(--dur) var(--ease)
+  &:hover
+    border-color var(--border-strong)
+
+body .ant-card-head
+  border-color var(--border)
+
+body .ant-list-item
+  border-color var(--border)
+
+body .ant-descriptions .ant-descriptions-view
+  border-radius var(--radius-lg)
+
+// ── antd tags / badge / alert / progress ─────────────────────────────────────
+
+body .ant-tag
+  border-radius 999px
+  padding-inline 10px
+
+body .ant-alert
+  border-radius var(--radius-lg)
+
+body .ant-progress .ant-progress-bg
+body .ant-progress .ant-progress-success-bg
+  border-radius 999px
+
+// ── antd checkbox / radio / switch / slider ──────────────────────────────────
+
+body .ant-checkbox .ant-checkbox-inner
+  border-radius 5px
+
+body .ant-slider .ant-slider-handle::after
+  transition box-shadow var(--dur) var(--ease)
+
+// ── antd pagination ──────────────────────────────────────────────────────────
+
+body .ant-pagination .ant-pagination-item
+body .ant-pagination .ant-pagination-prev
+body .ant-pagination .ant-pagination-next
+  transition background-color var(--dur) var(--ease), border-color var(--dur) var(--ease)
+
+// ── antd segmented ───────────────────────────────────────────────────────────
+
+body .ant-segmented
+  border-radius var(--radius-md)
+  .ant-segmented-item
+    border-radius var(--radius-sm)
+    transition background-color var(--dur) var(--ease)
+
+// ── app: window chrome (tabs bar / sidebar / footer / panels) ────────────────
+
+// inactive tabs lift on hover, active tab keeps the curved blend into content
+body .tab
+  transition background-color var(--dur) var(--ease), color var(--dur) var(--ease)
+  &:not(.active):hover
+    background unquote('color-mix(in srgb, var(--main) 55%, var(--main-dark))')
+    color var(--text)
+
+// hairline separators give the flat layout structure without heavy chrome
+body .main-footer
+  border-top 1px solid var(--border)
+
+body .sidebar
+  border-right 1px solid var(--border)
+  .ant-btn
+    border-radius var(--radius-md)
+
+body .sidebar-panel
+  border-right 1px solid var(--border)
+  box-shadow var(--shadow-md)
+
+body .right-side-panel
+  border-left 1px solid var(--border)
+
+// ── app: list rows (bookmarks / history / quick commands / settings) ─────────
+
+body .item-list-unit
+  border-radius var(--radius-sm)
+  transition background-color var(--dur) var(--ease), color var(--dur) var(--ease)
+  &:hover
+    background var(--hover-bg)
+    color inherit
+  &.active
+    background var(--selected-bg)
+    color var(--text)
+
+// when the row carries the primary solid selection keep contrast colours
+body .item-list-unit.active
+  .anticon
+  .list-item-title
+    color inherit
+
+// ── app: custom notification / message toasts ────────────────────────────────
+
+body .notification
+  border-radius var(--radius-lg)
+  border 1px solid var(--border)
+  box-shadow var(--shadow-md)
+
+body .message-item
+  border-radius 999px
+  border 1px solid var(--border)
+  box-shadow var(--shadow-md)
+
+// ── app: filter chips / labels ───────────────────────────────────────────────
+
+body .item-filter-item
+  border-radius 999px
+  transition background-color var(--dur) var(--ease), color var(--dur) var(--ease)

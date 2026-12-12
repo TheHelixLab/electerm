@@ -29,6 +29,7 @@ success=#06D6A0
 error=#EF476F
 warn=#E55934
 main=#121214
+radius=8
   `)
 }
 const defaultThemeLightFunc = () => {
@@ -45,6 +46,7 @@ const defaultThemeLightFunc = () => {
       success=#06D6A0
       error=#EF476F
       warn=#E55934
+      radius=8
     `)
 }
 
@@ -103,6 +105,24 @@ const defaultThemeDarkTerminal = () => {
 
 export const defaultThemeId = 'default'
 export const defaultThemeLightId = 'defaultLight'
+
+// base corner radius (px) for the modern flat radius scale; themes without a
+// `radius` key fall back to this so every existing theme keeps working
+export const defaultThemeRadius = 8
+export const maxThemeRadius = 20
+
+/**
+ * parse a theme's optional `radius` value into a clamped number of px
+ * @param {*} raw theme value ('8', '8px', garbage …)
+ * @return {number} 0..maxThemeRadius, defaultThemeRadius when unparsable
+ */
+export function parseThemeRadius (raw) {
+  const n = parseFloat(raw)
+  if (!Number.isFinite(n)) {
+    return defaultThemeRadius
+  }
+  return Math.min(maxThemeRadius, Math.max(0, n))
+}
 
 export function defaultTheme () {
   return {

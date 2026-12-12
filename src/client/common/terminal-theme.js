@@ -48,7 +48,10 @@ export const requiredThemeProps = [
 ]
 export const validThemeProps = [
   ...requiredThemeProps,
-  'name'
+  'name',
+  // optional UI keys — not required, not colour-validated:
+  // radius = base corner radius in px (0-20), drives the whole radius scale
+  'radius'
 ]
 
 /**

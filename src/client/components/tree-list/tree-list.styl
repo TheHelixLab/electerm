@@ -5,10 +5,11 @@
   position relative
   line-height 26px
   padding-left 5px
-  border-radius 3px
+  border-radius var(--radius-sm)
   overflow hidden
   white-space nowrap
   text-overflow ellipsis
+  transition background-color var(--dur) var(--ease)
   &.is-category
     .tree-item-title
       font-weight bold
@@ -17,10 +18,11 @@
   &.kb-selected
     outline 1px dashed var(--primary)
   &.selected
+    background var(--selected-bg)
+    cursor pointer
   &.item-dragover
   &:hover
-    background #000
-    color #eee
+    background var(--hover-bg)
     cursor pointer
   &.item-dragover-top
     border 2px solid var(--primary)

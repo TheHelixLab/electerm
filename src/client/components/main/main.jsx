@@ -62,6 +62,8 @@ import '../../common/fs.js'
 import installAutoCapitalizeOff from '../../common/input-autocapitalize.js'
 import { initWidgetStyleHost } from '../../common/widget-style-host'
 import './term-fullscreen.styl'
+// modern flat visual layer — pure style overrides, loaded last on purpose
+import '../../css/modern-ui.styl'
 
 const Resolutions = lazy(() => import('../rdp/resolution-edit'))
 const InfoModal = lazy(() => import('../sidebar/info-modal.jsx'))

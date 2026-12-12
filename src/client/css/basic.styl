@@ -12,7 +12,8 @@ body
 
 ::-webkit-scrollbar
   background transparent
-  width 7px
+  width 8px
+  height 8px
 
 .term-wrap:hover
   ::-webkit-scrollbar
@@ -21,9 +22,16 @@ body
 ::-webkit-scrollbar-track
   -webkit-box-shadow none
 
+// modern flat scrollbar: a soft rounded pill that follows the theme text
+// colour instead of a hard primary bar, darkens on hover
 ::-webkit-scrollbar-thumb
-  background-color var(--primary)
+  background-color unquote('color-mix(in srgb, var(--text) 22%, transparent)')
+  border-radius 8px
+  border 2px solid transparent
+  background-clip padding-box
   outline none
+  &:hover
+    background-color unquote('color-mix(in srgb, var(--text) 38%, transparent)')
 
 ::-webkit-scrollbar-corner
   background-color transparent

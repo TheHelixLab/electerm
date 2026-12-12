@@ -31,6 +31,7 @@ import widgetsExtend from './widgets'
 import mcpHandlerExtend from './mcp-handler'
 import workspaceExtend from './workspace'
 import isColorDark from '../common/is-color-dark'
+import { parseThemeRadius } from '../common/theme-defaults'
 import { getReverseColor } from '../common/reverse-color'
 import { getQuickCommandTags } from '../common/quick-command-groups'
 import { bookmarkCommandLabel } from '../common/quick-command-steps'
@@ -307,9 +308,17 @@ class Store {
   get uiThemeConfig () {
     const { store } = window
     const themeConf = store.getUiThemeConfig()
+    // base radius comes from the theme's optional `radius` key (fallback 8),
+    // the rest of the scale derives from it
+    const radius = parseThemeRadius(themeConf.radius)
+    const round2 = v => Math.round(v * 100) / 100
     return {
       token: {
-        borderRadius: 3,
+        // modern flat radius scale: 8px controls, 12px cards/popovers
+        borderRadius: radius,
+        borderRadiusXS: round2(radius / 2),
+        borderRadiusSM: round2(radius * 0.75),
+        borderRadiusLG: round2(radius * 1.5),
         colorPrimary: themeConf.primary,
         colorBgBase: themeConf.main,
         colorError: themeConf.error,
@@ -319,6 +328,38 @@ class Store {
         colorTextBase: themeConf.text,
         colorLink: themeConf['text-light'],
         motion: false
+      },
+      components: {
+        Button: {
+          fontWeight: 500,
+          primaryShadow: 'none',
+          defaultShadow: 'none',
+          dangerShadow: 'none'
+        },
+        Menu: {
+          itemBorderRadius: 6,
+          subMenuItemBorderRadius: 6,
+          itemMarginInline: 6
+        },
+        Input: {
+          activeShadow: `0 0 0 2px color-mix(in srgb, ${themeConf.primary} 38%, transparent)`
+        },
+        InputNumber: {
+          activeShadow: `0 0 0 2px color-mix(in srgb, ${themeConf.primary} 38%, transparent)`
+        },
+        Select: {
+          optionBorderRadius: 6
+        },
+        Cascader: {
+          optionBorderRadius: 6
+        },
+        DatePicker: {
+          cellBorderRadius: 6
+        },
+        Segmented: {
+          borderRadius: 8,
+          itemBorderRadius: 6
+        }
       },
       algorithm: isColorDark(themeConf.main) ? theme.darkAlgorithm : theme.defaultAlgorithm
     }
