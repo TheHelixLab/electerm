@@ -267,6 +267,13 @@ export default function LocalhostWorkspace ({ visible }) {
       )
     },
     {
+      title: t('Command', '启动命令'),
+      dataIndex: 'commandLine',
+      render: command => (
+        <code className='desktop-workspace-command' title={command || undefined}>{command || '–'}</code>
+      )
+    },
+    {
       title: t('Status', '状态'),
       key: 'state',
       render: (_, row) => {
