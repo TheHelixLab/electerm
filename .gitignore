@@ -132,6 +132,7 @@ ftp-root
 .catpaw
 .workbuddy-ai
 /test-results*
+/test-timings
 .codeartsdoer
 .kilo
 .cursor

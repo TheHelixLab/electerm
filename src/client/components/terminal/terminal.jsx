@@ -15,6 +15,7 @@ import {
   AimOutlined
 } from '@ant-design/icons'
 import { refs } from '../common/ref.js'
+import message from '../common/message'
 import NormalBuffer from './normal-buffer.jsx'
 import createDefaultLogPath from '../../common/default-log-path.js'
 import SearchResultBar from './terminal-search-bar'
@@ -107,7 +108,7 @@ class Term extends Component {
     refs.add(this.id, this)
     this.currentInput = ''
     // Owns the shell integration injection + cd + runScripts sequence.
-    this.startupQueue = new StartupQueue(this, { detectRemoteShell, hasStartupPrompt })
+    this.startupQueue = new StartupQueue(this, { detectRemoteShell, hasStartupPrompt, warn: message.warning })
   }
 
   domRef = createRef()
@@ -281,6 +282,7 @@ class Term extends Component {
   componentWillUnmount () {
     this.fileSessionLifetime?.abort()
     this._openSuggestionsDebounced?.cancel()
+    this.onOscTitleChange?.cancel()
     // Renderer lifecycle first: it must stop reacting (and stop holding the
     // GPU context) before the terminal and socket it only borrows go away.
     // Only renderer resources are released here: socket.close() and

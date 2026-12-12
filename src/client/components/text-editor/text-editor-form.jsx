@@ -83,7 +83,7 @@ export default function TextEditorForm (props) {
         >{e('cancel')}
         </Button>
       </div>
-      <div className='pd1t pd2b'>
+      <div className='file-edit-actions pd1t pd2b'>
         <Button
           {...popsEdit}
         >

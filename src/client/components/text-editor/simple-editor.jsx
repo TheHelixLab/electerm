@@ -292,8 +292,8 @@ export default function SimpleEditor (props) {
   }
 
   const editPane = (
-    <>
-      <Flex className='mg1b' justify='space-between'>
+    <div className='simple-editor-edit'>
+      <Flex className='simple-editor-search mg1b' justify='space-between'>
         <Input.Search
           value={searchKeyword}
           onChange={handleChange}
@@ -318,7 +318,7 @@ export default function SimpleEditor (props) {
         value={props.value}
         onChange={props.onChange}
       />
-    </>
+    </div>
   )
 
   // plain text: search, copy and the textarea, nothing to preview. When the

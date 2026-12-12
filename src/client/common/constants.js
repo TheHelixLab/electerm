@@ -163,6 +163,7 @@ export const rightPanelPinnedKey = 'right-panel-pinned'
 export const cmdHistoryInRightPanelKey = 'cmd-history-in-right-panel'
 export const quickCommandsInRightPanelKey = 'quick-commands-in-right-panel'
 export const addPanelWidthLsKey = 'addPanelWidth'
+export const layoutSplitsLsKey = 'layout-splits'
 export const sftpDefaultSortSettingKey = 'sftp-default-sort'
 export const qmSortByFrequencyKey = 'qm-sort-by-frequency'
 export const qmGroupByLabelKey = 'qm-group-by-label'
@@ -328,6 +329,7 @@ export const connectionHoppingWikiLink = 'https://github.com/electerm/electerm/w
 export const aiConfigWikiLink = 'https://github.com/electerm/electerm/wiki/AI-model-config-guide'
 export const installCommandHelpLink = 'https://github.com/electerm/electerm/wiki/Install-electerm-command'
 export const sshKeyContentOrPathHelpLink = 'https://github.com/electerm/electerm/wiki/SSH-Key-Content-vs-Key-Path'
+export const serialControlWikiLink = 'https://github.com/electerm/electerm/wiki/Serial-port-control-panel'
 
 export const terminalSettingWikiLinks = {
   disableWrap: 'https://github.com/electerm/electerm/wiki/Disable-terminal-wrapping',
@@ -415,7 +417,7 @@ export const splitConfig = {
   },
   c2x2: {
     children: 4,
-    handle: 3
+    handle: 2
   },
   c1r2: {
     children: 3,
