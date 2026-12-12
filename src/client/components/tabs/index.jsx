@@ -5,7 +5,7 @@
 import { Component } from 'manate/react/class-components'
 import React from 'react'
 import runIdle from '../../common/run-idle'
-import { throttle } from 'lodash-es'
+import { wheelToPixels } from '../../common/wheel-to-pixels'
 import SessionList from './session-list'
 import { refs } from '../common/ref'
 import {
@@ -177,15 +177,22 @@ export default class Tabs extends Component {
     this.domRef.current.scrollTo({ left: scrollLeft, behavior: 'smooth' })
   }
 
-  handleWheelEvent = throttle((e) => {
-    if (this.state.overflow) {
-      if (e.deltaY < 0) {
-        this.handleScrollLeft()
-      } else {
-        this.handleScrollRight()
-      }
-    }
-  }, 100, { leading: true, trailing: true })
+  // Read the live scroller instead of state.overflow: a ResizeObserver callback
+  // can lag a burst of new tabs. A fixed 'smooth' step every 100ms also used to
+  // restart its animation before it finished, which felt dead with many tabs.
+  handleWheelEvent = e => {
+    const el = this.domRef.current
+    if (!el) return
+    const max = el.scrollWidth - el.clientWidth
+    if (max <= 0) return
+    const pixels = wheelToPixels(e, {
+      viewport: el.clientWidth,
+      step: tabWidth + tabMargin
+    })
+    if (!pixels) return
+    e.preventDefault()
+    el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + pixels))
+  }
 
   renderSessionList (tabs) {
     return (

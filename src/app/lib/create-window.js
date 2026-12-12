@@ -19,7 +19,7 @@ const {
   createDisplayRefitter
 } = require('./window-restore')
 const { onClose } = require('./on-close')
-const { hideOnClose } = require('./window-tray')
+const { hideOnClose, attachWindowsTray } = require('./window-tray')
 const { initIpc, initAppServer } = require('./ipc')
 const { disableShortCuts } = require('./key-bind')
 const _ = require('./lodash.js')
@@ -97,6 +97,7 @@ exports.createWindow = async function (userConfig) {
   webviewHandler.init(win)
 
   globalState.set('win', win)
+  if (isWin) attachWindowsTray(win, userConfig)
 
   // A backend that cannot bind its port used to leave this await pending
   // forever: window created, nothing in it, no message, app just sits there.

@@ -4,6 +4,7 @@ import { DownOutlined, FileOutlined, FolderOutlined, RightOutlined } from '@ant-
 import { nanoid } from 'nanoid'
 import { isWin } from '../../common/constants'
 import { getItemJSON, setItemJSON } from '../../common/safe-local-storage'
+import { wheelToPixels } from '../../common/wheel-to-pixels'
 import SimpleEditor, { isMarkdownFile } from '../text-editor/simple-editor'
 import LocalTerminal from './local-terminal'
 import './local-workspace.styl'
@@ -120,6 +121,7 @@ export default function LocalWorkspace ({ notes, visible }) {
   // context-menu rename: { path, name (edited), initial (original name) }
   const [renaming, setRenaming] = useState(null)
   const renameInputRef = useRef(null)
+  const tabsAreaRef = useRef(null)
   // the initial name without re-render churn: the focus effect reads it by ref
   const renamingRef = useRef({ initial: '' })
 
@@ -143,6 +145,27 @@ export default function LocalWorkspace ({ notes, visible }) {
   const [busy, setBusy] = useState(false)
   const [listing, setListing] = useState(!notes)
   const [error, setError] = useState('')
+
+  // antd's Tabs nav swaps its overflowing tabs for a dropdown; it has no
+  // wheel handling. The nav is made natively scrollable in CSS, so give the
+  // wheel to that strip only. Wheels over editors/terminals still scroll them.
+  useEffect(() => {
+    const area = tabsAreaRef.current
+    if (!area) return
+    const onWheel = event => {
+      const wrap = event.target.closest?.('.ant-tabs-nav-wrap')
+      if (!wrap || !area.contains(wrap)) return
+      const max = wrap.scrollWidth - wrap.clientWidth
+      if (max <= 0) return
+      const pixels = wheelToPixels(event, { viewport: wrap.clientWidth, step: 120 })
+      if (!pixels) return
+      event.preventDefault()
+      wrap.scrollLeft = Math.max(0, Math.min(max, wrap.scrollLeft + pixels))
+    }
+    area.addEventListener('wheel', onWheel, { passive: false })
+    return () => area.removeEventListener('wheel', onWheel)
+  }, [])
+
   const opening = useRef(new Set())
   const saving = useRef(new Set())
   const rootElements = useRef(new Map())
@@ -380,7 +403,7 @@ export default function LocalWorkspace ({ notes, visible }) {
           ))}
         </div>
       </div>
-      <div className='local-workspace-tabs'>
+      <div className='local-workspace-tabs' ref={tabsAreaRef}>
         {tabs.length
           ? (
             <Tabs

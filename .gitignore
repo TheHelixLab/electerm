@@ -110,6 +110,7 @@ dist
 /temp/
 /dist/
 /work/
+/src/native/localhost/upstream/core/target/
 /version
 /*.txt
 /src/build/web-app/client

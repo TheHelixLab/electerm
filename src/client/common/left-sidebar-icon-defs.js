@@ -10,12 +10,20 @@
  */
 export const workspaceSidebarIcons = [
   { id: 'localTerminal', text: 'Local terminal', zh: '本地终端' },
-  { id: 'markdownNotes', text: 'Markdown notes', zh: 'Markdown 笔记' }
+  { id: 'markdownNotes', text: 'Markdown notes', zh: 'Markdown 笔记' },
+  { id: 'ezpm2gui', text: 'ezpm2gui', feature: 'ezpm2gui' },
+  { id: 'localhost', text: 'localhost', feature: 'localhost' }
 ]
 
-export function leftSidebarIconLabel ({ text, zh }) {
+export function leftSidebarIconLabel ({ text, zh, feature }) {
+  if (feature) return text
   if (!zh) return window.translate(text)
   return window.store.config.language === 'zh_cn' ? zh : text
+}
+
+export function isSidebarIconAvailable ({ feature, zh }) {
+  if (feature) return Boolean(window.store?.workspaceFeatures?.[feature])
+  return !window.et.isWebApp || !zh
 }
 
 export const leftSidebarIconOptions = [
@@ -41,7 +49,7 @@ export const leftSidebarIconIds = new Set(leftSidebarIconOptions.map(o => o.id))
  */
 export function normalizeLeftSideBarIcons (value) {
   if (!Array.isArray(value) || !value.length) {
-    return [...defaultLeftSideBarIcons]
+    return leftSidebarIconOptions.filter(option => !option.feature || isSidebarIconAvailable(option)).map(option => option.id)
   }
   return value.filter(id => leftSidebarIconIds.has(id))
 }

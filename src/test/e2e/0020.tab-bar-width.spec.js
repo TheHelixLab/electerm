@@ -127,3 +127,30 @@ test('double-clicking the default local tab reveals the overflow controls', asyn
     await app.close()
   }
 })
+
+test('wheel scrolls an overflowing tab bar one step per notch', async () => {
+  const app = await electron.launch(appOptions)
+  try {
+    const page = await app.firstWindow()
+    await page.waitForFunction(() => window.store?.configLoaded && window.store.tabs.length)
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].setBounds({ x: 100, y: 100, width: 1200, height: 800 })
+    })
+    await page.evaluate(() => {
+      for (let i = 0; i < 20; i++) window.store.addTab()
+    })
+    const bar = page.locator('.v1 .tabs .tabs-inner').first()
+    await expect(bar.locator('.tab')).toHaveCount(21)
+    const scrollLeft = () => bar.evaluate(el => el.scrollLeft)
+    await bar.evaluate(el => { el.scrollLeft = 0 })
+    const box = await bar.boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.wheel(0, 120)
+    await expect.poll(scrollLeft).toBeGreaterThan(100)
+    const afterRight = await scrollLeft()
+    await page.mouse.wheel(0, -120)
+    await expect.poll(scrollLeft).toBeLessThan(afterRight)
+  } finally {
+    await app.close()
+  }
+})

@@ -13,6 +13,8 @@ import {
   CloudSyncOutlined,
   CodeOutlined,
   FileMarkdownOutlined,
+  FolderOpenOutlined,
+  DashboardOutlined,
   PictureOutlined,
   PieChartFilled,
   PlusCircleOutlined,
@@ -23,10 +25,15 @@ import { Badge, Popover } from 'antd'
 import SideIcon from './side-icon'
 import QuickConnect from '../tabs/quick-connect'
 import { settingMap } from '../../common/constants'
-import { leftSidebarIconLabel, normalizeLeftSideBarIcons, workspaceSidebarIcons } from '../../common/left-sidebar-icon-defs'
+import { isSidebarIconAvailable, leftSidebarIconLabel, normalizeLeftSideBarIcons, workspaceSidebarIcons } from '../../common/left-sidebar-icon-defs'
 
 const e = window.translate
-const workspaceIcons = { localTerminal: CodeOutlined, markdownNotes: FileMarkdownOutlined }
+const workspaceIcons = {
+  localTerminal: CodeOutlined,
+  markdownNotes: FileMarkdownOutlined,
+  ezpm2gui: DashboardOutlined,
+  localhost: FolderOpenOutlined
+}
 
 export default function LeftSidebarIcons (props) {
   const {
@@ -161,7 +168,7 @@ export default function LeftSidebarIcons (props) {
   }
 
   if (!window.et.isWebApp) {
-    for (const option of workspaceSidebarIcons) {
+    for (const option of workspaceSidebarIcons.filter(isSidebarIconAvailable)) {
       const { id } = option
       const Icon = workspaceIcons[id]
       const title = leftSidebarIconLabel(option)

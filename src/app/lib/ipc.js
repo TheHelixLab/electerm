@@ -61,6 +61,7 @@ const {
   loadLocales
 } = require('./locales')
 const { saveUserConfig } = require('./user-config-controller')
+const desktopWorkspaces = require('./desktop-workspaces')
 const { changeHotkeyReg, initShortCut } = require('./shortcut')
 const lastStateManager = require('./last-state')
 const { checkHost } = require('./check-host')
@@ -251,14 +252,21 @@ function initIpc () {
       langMap
     } = await loadLocales()
     const config = globalState.get('config')
+    const workspaceFeatures = desktopWorkspaces.features()
     const { required: locked, recoveryFile } = getPasswordState()
     if (!locked && !documents.authorize(documentId)) throw new Error('Desktop document unavailable')
     const globs = {
       passwordRecoveryFile: recoveryFile,
-      config: { ...config, requireAuth: locked, tokenElecterm: documentId },
+      config: {
+        ...config,
+        ...desktopWorkspaces.sidebarConfig(config, workspaceFeatures),
+        requireAuth: locked,
+        tokenElecterm: documentId
+      },
       langs,
       langMap,
       installSrc,
+      workspaceFeatures,
       appPath,
       exePath,
       isPortable,
@@ -292,6 +300,14 @@ function initIpc () {
   }
   ipcMain.handle('attach-session-port', (event, request) => sessionHost(event).attach(event, request))
   ipcMain.handle('release-session', (event, request) => sessionHost(event).release(event, request))
+  ipcMain.handle('desktop-workspace', (event, workspace, request) => {
+    const documents = globalState.get('desktopDocuments')
+    if (!isTrustedIpcSender(event) || event.senderFrame !== event.sender.mainFrame ||
+        !documents?.isAuthorized(documents.current(event.sender))) {
+      throw new Error('Desktop workspace unavailable')
+    }
+    return desktopWorkspaces.handle(workspace, request)
+  })
 
   ipcMain.on('sync-func', (event, { name, args }) => {
     if (!isTrustedIpcSender(event) || !isExportedIpcFunc(ipcSyncFuncs, name)) {

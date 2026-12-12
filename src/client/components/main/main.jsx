@@ -51,7 +51,10 @@ import { pick } from 'lodash-es'
 import deepCopy from 'json-deep-copy'
 import './wrapper.styl'
 import TerminalInfo from '../terminal-info/terminal-info-entry'
-import LocalWorkspace, { workspaceLabel } from '../side-panel-r/local-workspace'
+import LocalWorkspace from '../side-panel-r/local-workspace'
+import { isSidebarIconAvailable, leftSidebarIconLabel, workspaceSidebarIcons } from '../../common/left-sidebar-icon-defs'
+import Pm2Workspace from '../desktop-workspaces/pm2'
+import LocalhostWorkspace from '../desktop-workspaces/localhost'
 import ShortcutBarEntry from '../terminal/shortcut-bar-entry'
 import LazyBoundary from '../common/lazy-boundary'
 import { isRemoteMonitorBarVisible } from '../remote-monitor/visibility'
@@ -282,17 +285,19 @@ export default auto(function Index (props) {
   useEffect(() => {
     if (activeWorkspace) setVisitedWorkspace(visited => visited[activeWorkspace] ? visited : { ...visited, [activeWorkspace]: true })
   }, [activeWorkspace])
-  const workspaceViews = ['localTerminal', 'markdownNotes']
-    .filter(tab => visitedWorkspace[tab] || activeWorkspace === tab)
-    .map(tab => (
+  const workspaceViews = workspaceSidebarIcons
+    .filter(option => isSidebarIconAvailable(option) && (visitedWorkspace[option.id] || activeWorkspace === option.id))
+    .map(option => (
       <section
-        key={tab}
+        key={option.id}
         className='local-workspace-view'
-        hidden={activeWorkspace !== tab}
-        aria-label={tab === 'localTerminal' ? workspaceLabel('Local terminal', '本地终端') : workspaceLabel('Markdown notes', 'Markdown 笔记')}
+        hidden={activeWorkspace !== option.id}
+        aria-label={leftSidebarIconLabel(option)}
         style={{ left: store.leftSideBarWidth }}
       >
-        <LocalWorkspace notes={tab === 'markdownNotes'} visible={activeWorkspace === tab} />
+        {option.feature === 'ezpm2gui' && <Pm2Workspace visible={activeWorkspace === option.id} />}
+        {option.feature === 'localhost' && <LocalhostWorkspace visible={activeWorkspace === option.id} />}
+        {!option.feature && <LocalWorkspace notes={option.id === 'markdownNotes'} visible={activeWorkspace === option.id} />}
       </section>
     ))
   const rightPanelProps = {

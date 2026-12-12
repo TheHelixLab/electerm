@@ -59,6 +59,7 @@ export default () => {
     // common
     wsInited: false,
     configLoaded: false,
+    workspaceFeatures: {},
     initLoadingData: false,
     loadTime: 0,
     lastDataUpdateTime: 0,

@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld(
       return ipcRenderer.invoke('attach-session-port', { pid, attachToken, requestId, channel })
     },
     releaseSession: (pid, attachToken) => ipcRenderer.invoke('release-session', { pid, attachToken }),
+    desktopWorkspace: (workspace, request) => ipcRenderer.invoke('desktop-workspace', workspace, request),
     getZoomFactor: () => webFrame.getZoomFactor(),
     setZoomFactor: (nl) => webFrame.setZoomFactor(nl),
     getPathForFile: (file) => {

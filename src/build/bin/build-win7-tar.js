@@ -32,6 +32,7 @@ async function main () {
   rm('-rf', 'dist')
   const src = 'win7.tar.gz'
   writeSrc(src)
+  process.env.ELECTERM_SKIP_LOCALHOST = '1'
   await run(`${pb} --win tar.gz`)
   await uploadToR2(src)
 }

@@ -283,6 +283,7 @@ export default (Store) => {
     const globs = window.et.globs || await window.pre.runGlobalAsync('init')
     window.langMap = globs.langMap
     store.installSrc = globs.installSrc
+    store.workspaceFeatures = globs.workspaceFeatures || {}
     store.appPath = globs.appPath
     store.exePath = globs.exePath
     store.isPortable = globs.isPortable

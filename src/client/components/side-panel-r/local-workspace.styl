@@ -71,6 +71,18 @@
         > .ant-tabs-content-active
           flex 1
           min-height 0
+  // antd slides its overflowing nav with a transform and only exposes a
+  // "more" dropdown. Make the strip a real horizontal scroller so the wheel
+  // handler can move it; the scrollbar stays invisible.
+  .ant-tabs-nav-wrap
+    overflow-x auto
+    overflow-y hidden
+    scrollbar-width none
+    &::-webkit-scrollbar
+      display none
+    .ant-tabs-nav-list
+      flex none
+      transform none !important
 
 // the file pane is a column: the save button row, then the editor filling
 // whatever is left; overflow lives inside the editor, not here, so the

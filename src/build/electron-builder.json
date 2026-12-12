@@ -9,6 +9,7 @@
     "en-US"
   ],
   "asar": true,
+  "afterPack": "./src/build/bin/build-desktop-workspaces.js",
   "asarUnpack": [
     "node_modules/node-pty/build/Release/**"
   ],
@@ -19,7 +20,7 @@
       "appx",
       "nsis"
     ],
-    "icon": "node_modules/@electerm/electerm-resource/build/icons-win.ico",
+    "icon": "src/build/terminal-explorer.ico",
     "publish": {
       "provider": "github",
       "channel": "${env.WORKFLOW_NAME}"
@@ -86,6 +87,7 @@
   },
   "nsis": {
     "oneClick": false,
+    "include": "src/build/installer.nsh",
     "artifactName": "${productName}-${version}-${os}-${arch}-installer.${ext}",
     "allowToChangeInstallationDirectory": true
   },

@@ -19,6 +19,7 @@ const { findVvFile } = require('../common/vv-file')
 const { handleSingleInstance } = require('./single-instance')
 const { setupCrashReporter, setupCommandLineSwitches } = require('./crash-reporter')
 const { registerWidgetScheme, initWidgetProtocol } = require('../widgets/protocol')
+const desktopWorkspaces = require('./desktop-workspaces')
 
 let conf = {}
 
@@ -30,7 +31,10 @@ registerWidgetScheme()
 exports.createApp = async function () {
   app.setName(packInfo.name)
   app.on('before-quit', () => globalState.set('quitting', true))
-  if (isWin) app.on('will-quit', waitForWindowPlacement)
+  if (isWin) {
+    app.on('will-quit', waitForWindowPlacement)
+    desktopWorkspaces.installQuitHandler()
+  }
   // Set desktop name so Linux taskbars (e.g. UOS/Deepin dde-dock) can match
   // the window to the .desktop file embedded in the AppImage.
   if (process.platform === 'linux' && app.setDesktopName) {
