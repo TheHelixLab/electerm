@@ -51,9 +51,12 @@ function FileTreeItem ({ entry, root, notes, version, actions, selected }) {
   }
 
   if (!entry.directory) {
-    // files carry their own (rename-only) context menu; creating entries
+    // files carry their own context menu; creating entries
     // stays a folder action because create() works on the parent directory
-    const fileMenu = [{ key: 'rename', label: t('Rename', '重命名') }]
+    const fileMenu = [
+      { key: 'reveal', label: t('Show in file explorer', '在文件资源管理器中显示') },
+      { key: 'rename', label: t('Rename', '重命名') }
+    ]
     return (
       <Dropdown menu={{ items: fileMenu, onClick: ({ key }) => actions.context(key, entry) }} trigger={['contextMenu']}>
         <button
@@ -75,6 +78,7 @@ function FileTreeItem ({ entry, root, notes, version, actions, selected }) {
     !notes && { key: 'terminal', label: t('Open terminal here', '在此打开终端') },
     { key: 'folder', label: t('New folder', '新建文件夹') },
     { key: 'file', label: notes ? t('New Markdown file', '新建 Markdown 文件') : t('New file', '新建文件') },
+    { key: 'reveal', label: t('Show in file explorer', '在文件资源管理器中显示') },
     { key: 'rename', label: t('Rename', '重命名') },
     notes && root && { key: 'remove', label: t('Remove from workspace', '从工作区移除') }
   ].filter(Boolean)
@@ -253,6 +257,10 @@ export default function LocalWorkspace ({ notes, visible }) {
       const id = nanoid()
       setTabs(items => [...items, { kind: 'terminal', id, path: entry.path }])
       setActive(id)
+    } else if (key === 'reveal') {
+      // open the system file manager at the entry's location; errors are
+      // surface-level only, nothing in the panel state changes on failure
+      call('Reveal', entry.path).catch(error => message.error(error.message))
     } else if (key === 'remove') {
       setRoots(items => items.filter(root => root !== entry.path))
     } else if (key === 'rename') {

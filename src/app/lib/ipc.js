@@ -350,6 +350,11 @@ function initIpc () {
       const error = await shell.openPath(file)
       if (error) throw new Error(error)
     },
+    // reveal a file/folder in the system file manager (explorer on windows),
+    // with the entry selected when the platform supports it
+    localWorkspaceReveal: file => {
+      shell.showItemInFolder(file)
+    },
     startDesktopUpdate: options => require('./desktop-update').startDesktopUpdate(options),
     cancelDesktopUpdate: () => require('./desktop-update').cancelDesktopUpdate(),
     confirmExit: () => {
