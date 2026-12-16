@@ -80,6 +80,7 @@ module.exports = exports.default = {
   showCmdSuggestions: false,
   restoreTerminalSessionOnReload: false,
   startDirectoryLocal: '',
+  terminalDownloadDirectory: '',
   allowMultiInstance: false,
   disableDeveloperTool: false,
   dragDropBehavior: 'ask',

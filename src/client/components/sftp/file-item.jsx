@@ -39,6 +39,7 @@ import {
   shouldArmClickRename
 } from '../../common/click-rename'
 import { openTextEditor } from '../text-editor/open-text-editor'
+import { getAutoOpenCustomEditorCommand } from '../text-editor/custom-editor'
 import { refsStatic, refs, filesRef } from '../common/ref'
 import iconsMap from '../sys-menu/icons-map'
 import message from '../common/message'
@@ -318,6 +319,7 @@ export default class FileSection extends React.Component {
   }
 
   doRename = () => {
+    if (this.props.renameDisabled) return
     this.props.modifier({ onEditFile: true })
     this.setState({ draft: { ...this.file, nameTemp: this.file.name, isEditing: true } })
   }
@@ -562,10 +564,11 @@ export default class FileSection extends React.Component {
     const { remotePath, sftp } = this.props
     const p1 = resolve(remotePath, oldname)
     const p2 = resolve(remotePath, newname)
-    const res = await sftp.rename(p1, p2)
-      .catch(window.store.onError)
-      .then(() => true)
-    if (res) {
+    try {
+      await sftp.rename(p1, p2)
+      this.props.refreshAfterRemoval([{ path: remotePath, name: oldname }])
+    } catch (error) {
+      window.store.onError(error)
       this.props.remoteList()
     }
   }
@@ -594,7 +597,9 @@ export default class FileSection extends React.Component {
     if (this.watchingFile) {
       window.pre.ipcOffEvent('file-change', this.onFileChange)
       window.pre.runGlobalAsync('unwatchFile', this.watchingFile)
-      window.fs.unlink(this.watchingFile).catch(console.log)
+      if (this.file.type === typeMap.remote) {
+        window.fs.unlink(this.watchingFile).catch(console.log)
+      }
       delete this.watchingFile
     }
   }
@@ -717,13 +722,30 @@ export default class FileSection extends React.Component {
       data.text = ''
     }
     this.clearRef()
-    this.editor?.setState(data)
+    this.editor?.setStateProxy(data)
     if (r && !noClose) {
       this.props[`${type}List`]()
     }
   }
 
-  editFile = () => {
+  editFile = async () => {
+    const command = getAutoOpenCustomEditorCommand()
+    if (!command) return this.editWithElecterm()
+    const { file } = this
+    try {
+      if (file.type === typeMap.local) {
+        const path = window.pre.resolve(file.path, file.name)
+        await window.pre.runGlobalAsync('openFileWithEditor', path, command)
+      } else {
+        await this.props.remoteEditors.open(file, command)
+      }
+    } catch (err) {
+      window.store.onError(err)
+      if (this.domRef) this.editWithElecterm()
+    }
+  }
+
+  editWithElecterm = () => {
     refs.add(this.id, this)
     // editor is lazy loaded, this will mount it on demand
     openTextEditor({
@@ -745,10 +767,7 @@ export default class FileSection extends React.Component {
     if (!edit && isLocal) {
       return this.openFile(this.file)
     }
-    const remoteEdit = !edit && isRemote && size < maxEditFileSize
-    if (
-      edit === true || remoteEdit
-    ) {
+    if (edit === true || (isRemote && size < maxEditFileSize)) {
       return this.editFile()
     }
     if (
@@ -1096,6 +1115,13 @@ export default class FileSection extends React.Component {
         icon: 'EditOutlined',
         text: e('edit')
       })
+      if (getAutoOpenCustomEditorCommand()) {
+        res.push({
+          func: 'editWithElecterm',
+          icon: 'CodeOutlined',
+          text: `Electerm ${e('editWithTextEditor')}`
+        })
+      }
     }
     if (isRealFile) {
       res.push({
@@ -1127,6 +1153,7 @@ export default class FileSection extends React.Component {
     if (isRealFile) {
       res.push({
         func: 'doRename',
+        disabled: this.props.renameDisabled,
         icon: 'EditOutlined',
         text: e('rename')
       })

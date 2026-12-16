@@ -25,10 +25,8 @@ const { createLoadInitData } = require('./init-data')
 // lazily: `upgrade` is a getter for the default-data modules, which stay off
 // the pre-window startup path until the renderer actually asks for data.
 const loadInitData = createLoadInitData(dbAction, tables, () => upgrade().ensureDbInit())
-const { listItermThemes } = require('./iterm-theme')
 const installSrc = require('./install-src')
 const { getConfig } = require('./get-config')
-const loadSshConfig = require('./ssh-config')
 const {
   listWidgets,
   listWidgetInstances,
@@ -64,7 +62,6 @@ const { saveUserConfig } = require('./user-config-controller')
 const desktopWorkspaces = require('./desktop-workspaces')
 const { changeHotkeyReg, initShortCut } = require('./shortcut')
 const lastStateManager = require('./last-state')
-const { checkHost } = require('./check-host')
 const { createDialogLastDir } = require('./dialog-last-dir')
 const {
   registerDeepLink,
@@ -88,9 +85,6 @@ const {
   maximize,
   unmaximize
 } = require('./window-control')
-const { openFileWithEditor } = require('./open-file-with-editor')
-const { launchNativeRdp } = require('./native-rdp-win')
-const { loadFontList } = require('./font-list')
 // `../upgrade` pulls in the whole default-data set (db-defaults,
 // default-local-bookmarks, init-db, version-upgrade). Not needed to open the
 // window: first use is the renderer's startup db read (loadInitData awaits its
@@ -98,26 +92,10 @@ const { loadFontList } = require('./font-list')
 // are the upgrade calls. Require it lazily so it stays off the pre-window path.
 let upgradeMod
 const upgrade = () => (upgradeMod || (upgradeMod = require('../upgrade')))
-const { listSerialPorts } = require('./serial-port')
 const initApp = require('./init-app')
 const { encryptAsync, decryptAsync } = require('./enc')
 const { safeEncrypt, safeDecrypt } = require('./safe-storage')
 const { initCommandLine, prepareMcpLaunch, startPendingMcp, relaunch } = require('./command-line')
-const {
-  getCommandStatus,
-  installCommand,
-  uninstallCommand
-} = require('./install-command')
-const { watchFile, unwatchFile } = require('./watch-file')
-const lookup = require('../common/lookup')
-const {
-  AIchat,
-  AIchatWithTools,
-  AIlistModels,
-  getStreamContent,
-  stopStream,
-  abortAIRequest
-} = require('./ai')
 
 // Security: whitelist of safe environment variables for Linux/Mac/Windows
 const SAFE_ENV_KEYS = [
@@ -360,15 +338,15 @@ function initIpc () {
     confirmExit: () => {
       globalState.set('confirmExit', true)
     },
-    lookup,
-    loadSshConfig,
-    listSerialPorts,
-    loadFontList,
+    lookup: (...args) => require('../common/lookup')(...args),
+    loadSshConfig: (...args) => require('./ssh-config')(...args),
+    listSerialPorts: () => require('./serial-port').listSerialPorts(),
+    loadFontList: () => require('./font-list').loadFontList(),
     doUpgrade: (...args) => upgrade().doUpgrade(...args),
     checkDbUpgrade: (...args) => upgrade().checkDbUpgrade(...args),
     checkMigrate,
     migrate,
-    checkHost,
+    checkHost: (...args) => require('./check-host').checkHost(...args),
     getExitStatus: () => globalState.get('exitStatus'),
     setExitStatus: (status) => {
       globalState.set('exitStatus', status)
@@ -405,7 +383,7 @@ function initIpc () {
     minimize: () => {
       globalState.get('win').minimize()
     },
-    listItermThemes,
+    listItermThemes: () => require('./iterm-theme').listItermThemes(),
     maximize,
     unmaximize,
     openDevTools: () => {
@@ -417,12 +395,12 @@ function initIpc () {
     },
     saveUserConfig,
     saveAIChatImageTurn,
-    AIchat,
-    AIchatWithTools,
-    AIlistModels,
-    getStreamContent,
-    stopStream,
-    abortAIRequest,
+    AIchat: (...args) => require('./ai').AIchat(...args),
+    AIchatWithTools: (...args) => require('./ai').AIchatWithTools(...args),
+    AIlistModels: (...args) => require('./ai').AIlistModels(...args),
+    getStreamContent: (...args) => require('./ai').getStreamContent(...args),
+    stopStream: (...args) => require('./ai').stopStream(...args),
+    abortAIRequest: (...args) => require('./ai').abortAIRequest(...args),
     setTitle: (title) => {
       const win = globalState.get('win')
       win && win.setTitle(packInfo.name + ' - ' + title)
@@ -443,16 +421,17 @@ function initIpc () {
     // No renderer-supplied options: the main process owns platform/execPath.
     // `packaged` is the guard against a dev run, where execPath is Electron.
     getElectermCommandStatus: () =>
-      getCommandStatus({ packaged: app.isPackaged }),
+      require('./install-command').getCommandStatus({ packaged: app.isPackaged }),
     installElectermCommand: () =>
-      installCommand({ packaged: app.isPackaged }),
+      require('./install-command').installCommand({ packaged: app.isPackaged }),
     uninstallElectermCommand: () =>
-      uninstallCommand({ packaged: app.isPackaged }),
-    watchFile,
-    unwatchFile,
-    openFileWithEditor,
+      require('./install-command').uninstallCommand({ packaged: app.isPackaged }),
+    explorerContextMenu: action => require('./explorer-context-menu').explorerContextMenu(action, app.isPackaged),
+    watchFile: (...args) => require('./watch-file').watchFile(...args),
+    unwatchFile: (...args) => require('./watch-file').unwatchFile(...args),
+    openFileWithEditor: (...args) => require('./open-file-with-editor').openFileWithEditor(...args),
     // open an RDP bookmark with the local Windows client, see ./native-rdp-win.js
-    launchNativeRdp,
+    launchNativeRdp: (...args) => require('./native-rdp-win').launchNativeRdp(...args),
     listWidgets,
     // user widgets: main-process functions their own UI calls, install and
     // uninstall of a widget folder
@@ -494,6 +473,9 @@ function initIpc () {
   }
   const documentGlobals = {
     init,
+    createRemoteEditorFile: (...args) => require('./remote-editor-files').createRemoteEditorFile(...args),
+    remoteEditorSaved: (...args) => require('./remote-editor-files').remoteEditorSaved(...args),
+    closeRemoteEditorFile: (...args) => require('./remote-editor-files').closeRemoteEditorFile(...args),
     listWidgetInstances: authorizedWidgetAction(listWidgetInstances),
     runWidget: authorizedWidgetAction(runWidget),
     stopWidget: authorizedWidgetAction(stopWidget),

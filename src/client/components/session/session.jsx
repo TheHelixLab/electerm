@@ -14,7 +14,6 @@ import {
   Splitter
 } from 'antd'
 import { pick } from 'lodash-es'
-import copy from 'json-deep-copy'
 import classnames from 'classnames'
 import {
   paneMap,
@@ -122,6 +121,32 @@ export default class SessionWrapper extends Component {
 
   handleClick = () => {
     window.store.activeTabId = this.props.tab.id
+  }
+
+  focusSessionPane = (event) => {
+    const { tab, currentBatchTabId } = this.props
+    if (currentBatchTabId !== tab.id) return
+    const target = event.target.closest('.sftp-wrap, .terms-box, .term-search-wrap')
+    if (!target) return
+    const { store } = window
+    // Focus can move between visible sessions without a bubbling click, e.g.
+    // by tabbing into an address field or pressing its reload button.
+    if (store.activeTabId !== tab.id) store.activeTabId = tab.id
+    if (!tab.sshSftpSplitView || !this.canSplitView()) return
+    // Changing tab.pane here would also trigger a directory refresh.
+    const pane = target.classList.contains('sftp-wrap') ? paneMap.fileManager : paneMap.terminal
+    if (store.splitPaneFocus?.id !== tab.id || store.splitPaneFocus.pane !== pane) {
+      store.splitPaneFocus = { id: tab.id, pane }
+    }
+  }
+
+  componentDidUpdate () {
+    const { tab, activeTabId } = this.props
+    const { store } = window
+    if (store.splitPaneFocus?.id === tab.id &&
+      (activeTabId !== tab.id || !tab.sshSftpSplitView || !this.canSplitView())) {
+      store.splitPaneFocus = null
+    }
   }
 
   onDrop = (e) => {
@@ -332,12 +357,11 @@ export default class SessionWrapper extends Component {
       width,
       height
     } = this.calcTermWidthHeight()
-    const themeConfig = copy(window.store.getThemeConfig())
     const logName = sanitizeFilename(`${tab.title ? tab.title + '_' : ''}${tab.host ? tab.host + '_' : ''}${tab.id}`)
     const pops = {
       ...this.props,
       sftpPathFollowSsh,
-      themeConfig,
+      themeConfig: window.store.getThemeConfig(),
       config: {
         ...this.props.config,
         mouseEventsRequireAlt: !!this.props.config.mouseEventsRequireAlt,
@@ -651,6 +675,8 @@ export default class SessionWrapper extends Component {
       onDragLeave: this.onDragLeave,
       onDrop: this.onDrop,
       onDragEnd: this.onDragEnd,
+      onPointerDownCapture: this.focusSessionPane,
+      onFocusCapture: this.focusSessionPane,
       onClick: this.handleClick
     }
     return (
