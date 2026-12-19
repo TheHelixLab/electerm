@@ -4,6 +4,53 @@ const os = require('node:os')
 const path = require('node:path')
 const { isolatedAppOptions } = require('./common/isolated-app-options')
 
+test('local editor keeps typing on the selected line after reopening and saving', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'electerm-edit-'))
+  const project = path.join(root, 'project')
+  fs.mkdirSync(project)
+  const file = path.join(project, 'multi.txt')
+  fs.writeFileSync(file, 'first\r\nsecond\r\nthird')
+  let app
+  try {
+    app = await electron.launch(isolatedAppOptions(root))
+    const page = await app.firstWindow()
+    await page.waitForFunction(() => window.store?.configLoaded && window.et.wsOpened)
+    await app.evaluate(({ ipcMain }, folder) => {
+      ipcMain.removeHandler('show-open-dialog-sync')
+      ipcMain.handle('show-open-dialog-sync', () => [folder])
+    }, project)
+    await page.evaluate(() => window.store.setConfig({ language: 'en_us' }))
+    await page.locator('.sidebar-bar').getByRole('button', { name: 'Local terminal', exact: true }).click()
+    const panel = page.locator('.local-workspace-view:visible')
+    await panel.getByRole('button', { name: 'Open folder' }).click()
+    const row = panel.getByRole('button', { name: 'multi.txt', exact: true })
+    const input = panel.locator('.monaco-editor-host textarea.inputarea')
+    await row.dblclick()
+    await expect(input).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('End')
+    await page.keyboard.type('123456789')
+    await row.dblclick()
+    await expect(input).toBeFocused()
+    await page.keyboard.insertText('中文')
+    const save = panel.getByRole('button', { name: 'Save', exact: true })
+    await save.click()
+    await expect.poll(() => fs.readFileSync(file, 'utf8')).toBe('first\r\nsecond123456789中文\r\nthird')
+    await expect(input).toBeFocused()
+    await panel.getByRole('tab', { name: /multi\.txt/ }).click()
+    await expect(input).toBeFocused()
+    await page.keyboard.type('!')
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect.poll(() => fs.readFileSync(file, 'utf8')).toBe('first\r\nsecond123456789中文!\r\nthird')
+  } finally {
+    if (app) {
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(win => win.destroy())).catch(() => {})
+      await app.close()
+    }
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
 test('full workspace opens local shells and edits notes in multiple folders', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'electerm-workspace-'))
   const project = path.join(root, '中文 project')

@@ -284,7 +284,7 @@ export default function SimpleEditor (props) {
         </Flex>
         <div className='simple-editor-milkdown'>
           <Suspense fallback={<div className='simple-editor-loading'><Spin /></div>}>
-            <MilkdownEditor value={props.value} onChange={props.onChange} />
+            <MilkdownEditor focusRequest={props.focusRequest} value={props.value} onChange={props.onChange} />
           </Suspense>
         </div>
       </div>
@@ -342,9 +342,9 @@ export default function SimpleEditor (props) {
             <Suspense fallback={<div className='simple-editor-loading'><Spin /></div>}>
               <MonacoEditor
                 path={props.path}
-                value={props.value}
+                defaultValue={props.value}
                 onChange={props.onChange}
-                focus={props.focus}
+                focusRequest={props.focusRequest}
               />
             </Suspense>
           </>

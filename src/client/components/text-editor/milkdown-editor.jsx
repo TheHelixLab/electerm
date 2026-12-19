@@ -28,7 +28,7 @@ import '@milkdown/kit/prose/view/style/prosemirror.css'
 // editor.status is an enum of plain strings; EditorStatus.Created === 'Created'
 const editorCreated = 'Created'
 
-function MilkdownEditorInner ({ value, onChange }) {
+function MilkdownEditorInner ({ value, onChange, focusRequest }) {
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const hostRef = useRef(null)
@@ -53,6 +53,10 @@ function MilkdownEditorInner ({ value, onChange }) {
       .use(history)
       .use(listener)
   }, [])
+
+  useEffect(() => {
+    if (!loading && focusRequest) hostRef.current?.querySelector('.ProseMirror')?.focus()
+  }, [loading, focusRequest])
 
   // external value changes (file reloaded, revert) go back into the editor;
   // while the user types, the editor is the origin of the value, so pushing
