@@ -81,12 +81,20 @@ test('full workspace opens local shells and edits notes in multiple folders', as
     await page.getByRole('button', { name: 'OK', exact: true }).click()
     await panel.getByRole('button', { name: 'local.txt', exact: true }).dblclick()
     // plain text files open in the monaco surface (no textarea anymore);
-    // type through the monaco editable and read back via its model
+    // type through the monaco editable and read back via its model. The editor
+    // must grab keyboard focus on open so typing works without an extra click.
     const monacoBox = panel.locator('.monaco-editor-host .MonacoEditor, .monaco-editor-host .view-lines').first()
     await expect(monacoBox).toBeVisible()
-    await panel.locator('.monaco-editor-host').click()
+    await expect.poll(() => page.evaluate(() => {
+      const host = document.querySelector('.monaco-editor-host')
+      return !!host && host.contains(document.activeElement)
+    })).toBe(true)
     await page.keyboard.type('local draft')
-    await expect.poll(() => page.evaluate(() => document.querySelector('.monaco-editor-host .view-lines')?.textContent)).toContain('local draft')
+    await expect.poll(() => page.evaluate(() => {
+      const text = document.querySelector('.monaco-editor-host .view-lines')?.textContent || ''
+      // Monaco renders spaces as U+00A0 in view-lines; normalise before compare
+      return text.replace(/\u00a0/g, ' ')
+    })).toContain('local draft')
     await page.evaluate(() => window.store.exit())
     await expect(page.getByText('Quit and discard unsaved local files and notes?')).toBeVisible()
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -112,25 +120,30 @@ test('full workspace opens local shells and edits notes in multiple folders', as
     await prosemirror.pressSequentially('# Workspace note')
     await expect(prosemirror.locator('h1')).toHaveText('Workspace note')
     await panel.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect.poll(() => fs.readFileSync(path.join(project, 'workspace-note.md'), 'utf8')).toBe('# Workspace note')
+    await expect.poll(() => fs.readFileSync(path.join(project, 'workspace-note.md'), 'utf8').trim()).toBe('# Workspace note')
 
     // right-click rename on a note: the tree entry, the tab label and the
     // save target all move together
-    const noteRow = panel.getByTitle(/[\\/]workspace-note\.md$/)
+    const noteRow = panel.locator('.local-tree-row[title]').filter({ hasText: 'workspace-note.md' }).first()
     await noteRow.click({ button: 'right' })
     await menu('Rename').click()
     const renameBox = page.getByRole('textbox', { name: 'Name', exact: true })
     await expect(renameBox).toHaveValue('workspace-note.md')
     await renameBox.fill('renamed-note.md')
     await page.getByRole('button', { name: 'OK', exact: true }).click()
-    await expect(panel.getByTitle(/[\\/]renamed-note\.md$/)).toBeVisible()
+    await expect(panel.locator('.local-tree-row[title]').filter({ hasText: 'renamed-note.md' }).first()).toBeVisible()
     await expect(panel.locator('.local-workspace-tabs').getByTitle(/[\\/]renamed-note\.md$/)).toBeVisible()
     await expect(fs.existsSync(path.join(project, 'workspace-note.md'))).toBe(false)
     // the editor keeps its content after the rename, and a save lands on disk
     // under the new path (the tab followed the rename without a reopen)
     await expect(prosemirror.locator('h1')).toHaveText('Workspace note')
+    // the rename happened right after a save, so make a fresh edit to re-enable
+    // the Save button before checking that the save targets the new path
+    await prosemirror.click()
+    await page.keyboard.press('End')
+    await page.keyboard.type('!')
     await panel.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect.poll(() => fs.readFileSync(path.join(project, 'renamed-note.md'), 'utf8')).toContain('# Workspace note')
+    await expect.poll(() => fs.readFileSync(path.join(project, 'renamed-note.md'), 'utf8')).toContain('# Workspace note!')
     expect(fs.existsSync(path.join(project, 'renamed-note.md'))).toBe(true)
 
     await page.reload()

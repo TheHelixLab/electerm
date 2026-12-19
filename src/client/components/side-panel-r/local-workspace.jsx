@@ -445,6 +445,11 @@ export default function LocalWorkspace ({ notes, visible }) {
                         // milkdown emits the markdown string directly, the plain
                         // textarea emits a DOM event: accept both shapes
                         onChange={event => update(tab.id, { text: event?.target?.value ?? event })}
+                        // give the editing surface keyboard focus only while its
+                        // tab and the workspace panel are visible; antd Tabs keeps
+                        // inactive panes mounted, so without this the editor sits
+                        // unfocused (typing does nothing) until the user clicks it
+                        focus={visible && active === tab.id}
                         toolbarExtra={renderSaveButton(tab)}
                         // local plain-text files get the monaco (vs code)
                         // editing surface; markdown files keep milkdown

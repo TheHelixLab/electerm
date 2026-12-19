@@ -217,15 +217,25 @@ function defineMonacoTheme () {
   })
 }
 
-function MonacoEditorInner ({ value, onChange, path }) {
+function MonacoEditorInner ({ value, onChange, path, focus }) {
   const hostRef = useRef(null)
   const editorRef = useRef(null)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
-  // tracks the latest value pushed from outside so the on-change callback can
-  // skip echoing it back (the editor is the origin of its own content)
+  // tracks the latest text the editor itself holds, so the on-change callback
+  // can skip echoing it back and the external-sync effect can tell an outside
+  // change from the editor's own typing. Never overwrite this from the render
+  // phase: while typing, React re-renders with a value that can lag one frame
+  // behind Monaco, and resetting the ref here would make the sync effect call
+  // setValue() on that stale value — which resets the cursor to the top of the
+  // file mid-typing. Only the editor (onDidChangeModelContent) and a deliberate
+  // external sync may advance it.
   const valueRef = useRef(value)
-  valueRef.current = value
+  // the tab/panel owning this editor may be inactive while still mounted
+  // (antd Tabs keeps panes alive); track that so focus is only grabbed when
+  // the editor is actually on screen
+  const focusRef = useRef(focus)
+  focusRef.current = focus
 
   useEffect(() => {
     ensureWorkers()
@@ -267,6 +277,11 @@ function MonacoEditorInner ({ value, onChange, path }) {
     })
 
     editorRef.current = editor
+    // Monaco does not focus itself on creation. Without an explicit focus,
+    // keystrokes go nowhere (only the context-menu paste works because it
+    // focuses the textarea first) — focus as soon as the editor is ready and
+    // its tab is visible.
+    if (focusRef.current) editor.focus()
     return () => {
       editorRef.current = null
       editor.getModel()?.dispose()
@@ -276,13 +291,36 @@ function MonacoEditorInner ({ value, onChange, path }) {
     // through refs, path only matters at creation time
   }, [])
 
-  // external value changes (file reloaded, revert) go back into the editor
+  // regain keyboard focus when the tab/panel becomes active again (antd Tabs
+  // keeps inactive panes mounted, so switching tabs moves DOM focus away)
   useEffect(() => {
-    const editor = editorRef.current
-    if (!editor) return
-    if (value === valueRef.current) return
-    valueRef.current = value
-    editor.setValue(value || '')
+    if (focus) editorRef.current?.focus()
+  }, [focus])
+
+  // External value changes (file reloaded, revert) go back into the editor.
+  //
+  // While typing, React state lags one frame behind Monaco: onDidChangeModelContent
+  // fires synchronously per keystroke (advancing valueRef.current), but the parent's
+  // `value` prop arrives later via batched setState. Comparing `value` against
+  // valueRef.current during that window makes a lagging `value` look like an
+  // external change, and setValue() would write stale text back and throw the
+  // cursor to the top. Deferring the check lets the in-flight typing settle:
+  // if the editor now holds exactly `value`, it was just an echo — skip it.
+  // A genuine external change stays different after the delay and is applied.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const editor = editorRef.current
+      if (!editor) return
+      if (value === valueRef.current) return
+      // echo of typing that has since caught up — do not rewrite the model
+      if (value === editor.getValue()) {
+        valueRef.current = value
+        return
+      }
+      valueRef.current = value
+      editor.setValue(value || '')
+    }, 120)
+    return () => clearTimeout(timer)
   }, [value])
 
   // follow ui theme switches (light/dark) live: re-derive the theme colours

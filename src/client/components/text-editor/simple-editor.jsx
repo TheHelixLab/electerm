@@ -329,9 +329,25 @@ export default function SimpleEditor (props) {
     <div className={'simple-editor simple-editor-plain' + (useMonaco ? ' simple-editor-monaco' : '')}>
       {useMonaco
         ? (
-          <Suspense fallback={<div className='simple-editor-loading'><Spin /></div>}>
-            <MonacoEditor path={props.path} value={props.value} onChange={props.onChange} />
-          </Suspense>
+          <>
+            {/* monaco still needs the caller's actions (save) — the markdown
+                branch renders its own toolbar, plain text did not, leaving no
+                visible way to save an edited local file */}
+            <Flex className='mg1b' justify='flex-end' gap={4}>
+              {props.toolbarExtra}
+              <Button size='small' onClick={copyEditorContent}>
+                <CopyOutlined />
+              </Button>
+            </Flex>
+            <Suspense fallback={<div className='simple-editor-loading'><Spin /></div>}>
+              <MonacoEditor
+                path={props.path}
+                value={props.value}
+                onChange={props.onChange}
+                focus={props.focus}
+              />
+            </Suspense>
+          </>
           )
         : <div className='simple-editor-edit'>{editPane}</div>}
     </div>
