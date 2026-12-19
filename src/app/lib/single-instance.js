@@ -8,7 +8,6 @@ const fs = require('fs')
 const path = require('path')
 const { app } = require('electron')
 const globalState = require('./glob-state')
-const { showWindow } = require('./window-tray')
 
 // Get socket path based on platform. Resolved on use, not at require time:
 // create-app.js sets the app name after this module is loaded, and the name is
