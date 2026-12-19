@@ -87,6 +87,7 @@
   },
   "nsis": {
     "oneClick": false,
+    "deleteAppDataOnUninstall": false,
     "include": "src/build/installer.nsh",
     "artifactName": "${productName}-${version}-${os}-${arch}-installer.${ext}",
     "allowToChangeInstallationDirectory": true
