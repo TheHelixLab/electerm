@@ -249,6 +249,7 @@ export default auto(function Index (props) {
       'settingItem',
       'isSyncingSetting',
       'leftSidePanelWidth',
+      'maxLeftSidePanelWidth',
       'leftSideBarWidth',
       'sidebarPanelTab',
       'openWidgetsModal'
@@ -302,6 +303,7 @@ export default auto(function Index (props) {
     rightPanelVisible: !activeWorkspace && store.rightPanelVisible,
     rightPanelPinned: store.rightPanelPinned,
     rightPanelWidth: store.rightPanelWidth,
+    maxRightPanelWidth: store.maxRightPanelWidth,
     title: rightPanelTitle,
     rightPanelTab,
     isMobile: store.isMobile
@@ -350,7 +352,7 @@ export default auto(function Index (props) {
           : (
             <LazyBoundary>
               <Suspense fallback={null}>
-                <Opacity opacity={config.opacity} />
+                <Opacity opacity={config.opacity} background={themeProps.themeConfig.main} />
               </Suspense>
             </LazyBoundary>
             )}

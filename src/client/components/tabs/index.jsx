@@ -32,7 +32,6 @@ import classNames from 'classnames'
 export default class Tabs extends Component {
   constructor (props) {
     super(props)
-    this.tabsRef = React.createRef()
     this.domRef = React.createRef()
     this.rowRef = React.createRef()
     this.state = {
@@ -42,12 +41,6 @@ export default class Tabs extends Component {
 
   componentDidMount () {
     refs.add('tab-bar-' + this.props.batch, this)
-    const {
-      tabsRef
-    } = this
-    tabsRef.current.addEventListener('wheel', this.handleWheelEvent, {
-      passive: false
-    })
     this.resizeObserver = new ResizeObserver(this.updateOverflow)
     this.observeTabBar()
   }
@@ -177,10 +170,16 @@ export default class Tabs extends Component {
     this.domRef.current.scrollTo({ left: scrollLeft, behavior: 'smooth' })
   }
 
-  // Read the live scroller instead of state.overflow: a ResizeObserver callback
-  // can lag a burst of new tabs. A fixed 'smooth' step every 100ms also used to
-  // restart its animation before it finished, which felt dead with many tabs.
+  // React bubbles events from portaled popups through the tab bar. Check
+  // containment while currentTarget is still available, and leave horizontal
+  // gestures, Shift+wheel and shortcuts to their handlers.
   handleWheelEvent = e => {
+    if (!e.currentTarget.contains(e.target)) return
+    if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey ||
+      Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return
+    // Read the live scroller instead of state.overflow: a ResizeObserver callback
+    // can lag a burst of new tabs. A fixed 'smooth' step every 100ms also used to
+    // restart its animation before it finished, which felt dead with many tabs.
     const el = this.domRef.current
     if (!el) return
     const max = el.scrollWidth - el.clientWidth
@@ -348,8 +347,11 @@ export default class Tabs extends Component {
         'wco-bar': clearsOverlay,
         'has-layout-menu': this.props.showLayoutMenu && !this.props.isMobile
       }),
-      ref: this.tabsRef,
-      style
+      style,
+      // React prop instead of a listener on the mount-time node: the tab bar
+      // swaps its root DOM node when tabs go from empty to non-empty (the
+      // .tabs-outer wrapper), which silently dropped the wheel handler.
+      onWheel: this.handleWheelEvent
     }
   }
 
